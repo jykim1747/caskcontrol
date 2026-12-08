@@ -3,99 +3,516 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>오크통 관리 시스템</title>
+  <title>오크통 숙성 관리 시스템</title>
   <style>
-    body { font-family: sans-serif; max-width: 400px; margin: 30px auto; padding: 20px; background: #f9f9f9; }
-    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    h2 { margin-top: 0; text-align: center; }
-    .info { font-size: 18px; margin: 15px 0; padding: 15px; background: #f1f5f9; border-radius: 8px; }
-    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
-    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: bold; }
-    button.secondary { background: #64748b; }
-    #adminPanel { display: none; margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd; }
+    :root {
+      --primary: #78350f;
+      --primary-light: #fef3c7;
+      --accent: #b45309;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      margin: 0; padding: 16px; line-height: 1.5;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border);
+    }
+    .logo { font-size: 20px; font-weight: 800; color: var(--primary); cursor: pointer; }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: none; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #5c280b; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 6px 10px; font-size: 13px; }
+    .btn-full { width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 16px; font-weight: 700; margin: 0 0 12px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; background: var(--primary-light); color: var(--primary);
+    }
+    .badge-done { background: #e2e8f0; color: #475569; }
+    .badge-log { background: #dbeafe; color: #1e40af; }
+
+    /* 통계 바 */
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--muted); }
+
+    /* 검색 & 필터 */
+    .search-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; font-family: inherit;
+    }
+    .search-bar select { width: 130px; flex-shrink: 0; }
+
+    /* 목록 아이템 */
+    .cask-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px; border: 1px solid var(--border); border-radius: 10px;
+      background: #fff; margin-bottom: 8px; cursor: pointer;
+    }
+    .cask-item:hover { border-color: var(--accent); background: #fffbeb; }
+    .cask-id { font-size: 16px; font-weight: 800; color: var(--primary); }
+    .cask-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* 상세 정보 그리드 */
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .info-cell { background: #f8fafc; padding: 10px 12px; border-radius: 8px; }
+    .info-label { font-size: 12px; color: var(--muted); }
+    .info-val { font-size: 15px; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .aging-banner {
+      background: var(--primary-light); color: var(--primary);
+      padding: 10px 14px; border-radius: 8px; font-weight: 700;
+      margin-bottom: 14px; text-align: center; font-size: 14px;
+    }
+
+    /* 이력 타임라인 */
+    .log-item { border-left: 3px solid var(--accent); padding: 8px 0 8px 12px; margin-bottom: 12px; }
+    .log-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .log-date { color: var(--muted); font-size: 12px; }
+    .log-body { font-size: 14px; }
+
+    /* 폼 & 탭 */
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 9px; border: 1px solid var(--border); background: #f1f5f9; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 모달 */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      justify-content: center; align-items: center; padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; padding: 20px; width: 100%;
+      max-width: 480px; max-height: 90vh; overflow-y: auto;
+    }
+    .qr-box { text-align: center; padding: 12px; }
+    .qr-box img { border: 8px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; }
+    .hidden { display: none !important; }
+    .loading { text-align: center; padding: 40px; color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>🥃 오크통 정보</h2>
+  <div class="container">
+    <header>
+      <div class="logo" onclick="goList()">🥃 오크통 관리</div>
+      <div id="headerBtns"></div>
+    </header>
 
-    <!-- 일반 조회 영역 -->
-    <div id="viewArea" class="info">정보를 불러오는 중...</div>
+    <div id="app"><div class="loading">데이터를 불러오는 중...</div></div>
+  </div>
 
-    <!-- 관리자 모드 열기 버튼 -->
-    <button class="secondary" onclick="toggleAdmin()">관리자 모드 (등록/수정)</button>
+  <!-- PIN 입력 모달 -->
+  <div id="pinModal" class="modal-bg">
+    <div class="modal-box" style="max-width:340px;">
+      <h3 style="margin-top:0;">🔐 관리자 인증</h3>
+      <p style="font-size:13px; color:var(--muted);">등록 및 수정을 위해 관리자 PIN 번호를 입력하세요.</p>
+      <input type="password" id="pinInput" placeholder="비밀번호 입력" onkeyup="if(event.key==='Enter') verifyPin()">
+      <button class="btn btn-primary btn-full" onclick="verifyPin()">확인</button>
+      <button class="btn btn-outline btn-full" onclick="closeModal('pinModal')">취소</button>
+    </div>
+  </div>
 
-    <!-- 관리자 입력 영역 -->
-    <div id="adminPanel">
-      <input type="password" id="pin" placeholder="관리자 비밀번호 (PIN)">
-      <input type="text" id="caskInput" placeholder="캐스크 번호 (예: 001)">
-      <input type="number" step="0.1" id="abvInput" placeholder="초기 도수 (%)">
-      <button onclick="saveData()">저장하기</button>
+  <!-- QR 코드 보기 모달 -->
+  <div id="qrModal" class="modal-bg">
+    <div class="modal-box" style="max-width:340px;">
+      <h3 style="margin-top:0; text-align:center;" id="qrTitle">QR 코드</h3>
+      <div class="qr-box">
+        <img id="qrImg" src="" alt="QR Code" width="200" height="200">
+        <p id="qrUrlText" style="font-size:11px; color:var(--muted); word-break:break-all; margin-top:10px;"></p>
+      </div>
+      <button class="btn btn-outline btn-full" onclick="closeModal('qrModal')">닫기</button>
+    </div>
+  </div>
+
+  <!-- 신규 오크통 등록 모달 -->
+  <div id="newCaskModal" class="modal-bg">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">➕ 신규 오크통 등록</h3>
+      <div id="newCaskFormContainer"></div>
     </div>
   </div>
 
   <script>
-    // ▼ 2단계에서 복사한 구글 웹 앱 URL을 따옴표 안에 넣으세
+    // ▼ 여기에 본인의 구글 웹 앱 URL을 넣으세요
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
 
-    // 주소창에서 ?cask=001 값 가져오기
-    const urlParams = new URLSearchParams(window.location.search);
-    const currentCask = urlParams.get("cask");
+    let allCasks = [];
+    let currentDetail = null;
 
-    // 페이지 열리면 바로 조회 실행
-    window.onload = () => {
-      if (!currentCask) {
-        document.getElementById("viewArea").innerHTML = "QR코드를 스캔하거나<br>주소 뒤에 <b>?cask=001</b> 을 붙여주세요.";
+    function getPin() { return sessionStorage.getItem("cask_admin_pin") || ""; }
+    function isAdmin() { return !!getPin(); }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = "flex"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    // 상단 관리자 버튼 렌더링
+    function renderHeader() {
+      const box = document.getElementById("headerBtns");
+      if (isAdmin()) {
+        box.innerHTML = `<span class="badge" style="margin-right:6px;">관리자 ON</span>
+          <button class="btn btn-outline btn-sm" onclick="logoutAdmin()">잠금</button>`;
+      } else {
+        box.innerHTML = `<button class="btn btn-outline btn-sm" onclick="openPinModal()">관리자 모드</button>`;
+      }
+    }
+
+    function openPinModal() {
+      document.getElementById("pinInput").value = "";
+      openModal("pinModal");
+      setTimeout(() => document.getElementById("pinInput").focus(), 100);
+    }
+
+    async function verifyPin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (!pin) return alert("비밀번호를 입력하세요.");
+      const res = await postData({ action: "verifyPin", pin });
+      if (res.success) {
+        sessionStorage.setItem("cask_admin_pin", pin);
+        closeModal("pinModal");
+        init();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("cask_admin_pin");
+      init();
+    }
+
+    // 주소 이동
+    function goList() {
+      const base = window.location.origin + window.location.pathname;
+      window.history.pushState({}, "", base);
+      init();
+    }
+
+    function goDetail(caskId) {
+      const base = window.location.origin + window.location.pathname;
+      window.history.pushState({}, "", `${base}?cask=${encodeURIComponent(caskId)}`);
+      init();
+    }
+
+    window.onpopstate = () => init();
+
+    // 초기화 라우터
+    async function init() {
+      renderHeader();
+      const params = new URLSearchParams(window.location.search);
+      const caskId = params.get("cask");
+      document.getElementById("app").innerHTML = `<div class="loading">데이터를 불러오는 중...</div>`;
+
+      try {
+        if (caskId) {
+          const res = await fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`);
+          const data = await res.json();
+          currentDetail = data;
+          renderDetail(data);
+        } else {
+          const res = await fetch(SCRIPT_URL);
+          const data = await res.json();
+          allCasks = data.list || [];
+          renderList();
+        }
+      } catch (err) {
+        document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다. SCRIPT_URL과 배포 상태를 확인해 주세요.</div>`;
+      }
+    }
+
+    // 숙성 기간 계산
+    function calcAging(fillDateStr) {
+      if (!fillDateStr) return "충진일 미입력";
+      const start = new Date(fillDateStr);
+      if (isNaN(start)) return "";
+      const now = new Date();
+      const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return `충진 예정 (${Math.abs(diffDays)}일 후)`;
+      const years = Math.floor(diffDays / 365);
+      const months = Math.floor((diffDays % 365) / 30);
+      return `숙성 경과: ${years > 0 ? years + "년 " : ""}${months}개월 (총 ${diffDays}일)`;
+    }
+
+    // 1. 전체 목록 화면 렌더링
+    function renderList() {
+      const agingCount = allCasks.filter(c => c.status === "숙성 중").length;
+      document.getElementById("app").innerHTML = `
+        <div class="stats">
+          <div class="stat-box"><div class="stat-num">${allCasks.length}</div><div class="stat-label">전체 오크통</div></div>
+          <div class="stat-box"><div class="stat-num">${agingCount}</div><div class="stat-label">현재 숙성 중</div></div>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="번호, 종류, 제조사, 위치 검색..." oninput="filterList()">
+          <select id="statusFilter" onchange="filterList()">
+            <option value="">전체 상태</option>
+            <option value="숙성 중">숙성 중</option>
+            <option value="병입 완료">병입 완료</option>
+            <option value="이동">이동</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        ${isAdmin() ? `<button class="btn btn-primary btn-full" style="margin-bottom:14px;" onclick="openNewCaskModal()">+ 신규 오크통 등록</button>` : ""}
+        <div id="caskListArea"></div>
+      `;
+      filterList();
+    }
+
+    function filterList() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const st = document.getElementById("statusFilter").value;
+      const filtered = allCasks.filter(c => {
+        const matchText = [c.cask, c.type, c.supplier, c.location, c.batch].join(" ").toLowerCase().includes(q);
+        const matchStatus = !st || c.status === st;
+        return matchText && matchStatus;
+      });
+
+      const area = document.getElementById("caskListArea");
+      if (filtered.length === 0) {
+        area.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">표시할 오크통이 없습니다.</div>`;
         return;
       }
-      loadCask(currentCask);
-    };
 
-    // 구글 시트에서 데이터 불러오기
-    async function loadCask(caskId) {
-      document.getElementById("viewArea").innerText = "조회 중...";
-      const res = await fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`);
-      const data = await res.json();
+      area.innerHTML = filtered.map(c => `
+        <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
+          <div>
+            <div class="cask-id">${escapeHtml(c.cask)} <span style="font-weight:500; font-size:13px; color:var(--muted);">${escapeHtml(c.type)}</span></div>
+            <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(c.fillDate || "-")} · ${escapeHtml(c.initAbv || "-")}%</div>
+          </div>
+          <span class="badge ${c.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(c.status)}</span>
+        </div>
+      `).join("");
+    }
 
-      if (data.found) {
-        document.getElementById("viewArea").innerHTML =
-          `<b>캐스크 번호:</b> ${data.cask}<br><b>초기 도수:</b> ${data.abv}%`;
-        document.getElementById("caskInput").value = data.cask;
-        document.getElementById("abvInput").value = data.abv;
-      } else {
-        document.getElementById("viewArea").innerHTML =
-          `<b>${caskId}</b>번 캐스크 정보가 없습니다.<br>관리자 모드에서 새로 등록하세요.`;
-        document.getElementById("caskInput").value = caskId;
+    // 2. 상세 화면 렌더링 (QR 스캔)
+    function renderDetail(data) {
+      if (!data.found) {
+        document.getElementById("app").innerHTML = `
+          <div class="card" style="text-align:center;">
+            <h3>${escapeHtml(data.cask)}</h3>
+            <p style="color:var(--muted);">등록되지 않은 캐스크 번호입니다.</p>
+            <button class="btn btn-outline" onclick="goList()">← 전체 목록으로</button>
+            ${isAdmin() ? `<button class="btn btn-primary" style="margin-left:8px;" onclick="openNewCaskModal('${escapeHtml(data.cask)}')">이 번호로 신규 등록</button>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      const m = data.master;
+      const logs = data.logs || [];
+
+      document.getElementById("app").innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <button class="btn btn-outline btn-sm" onclick="goList()">← 전체 목록</button>
+          <button class="btn btn-outline btn-sm" onclick="showQr('${escapeHtml(m.cask)}')">📱 QR 코드 보기</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span style="font-size:20px; color:var(--primary);">${escapeHtml(m.cask)}</span>
+            <span class="badge ${m.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(m.status)}</span>
+          </div>
+          <div class="aging-banner">${calcAging(m.fillDate)}</div>
+          <div class="info-grid">
+            <div class="info-cell"><div class="info-label">캐스크 종류</div><div class="info-val">${escapeHtml(m.type || "-")}</div></div>
+            <div class="info-cell"><div class="info-label">제조사</div><div class="info-val">${escapeHtml(m.supplier || "-")}</div></div>
+            <div class="info-cell"><div class="info-label">배치 번호</div><div class="info-val">${escapeHtml(m.batch || "-")}</div></div>
+            <div class="info-cell"><div class="info-label">용량</div><div class="info-val">${m.capacity ? escapeHtml(m.capacity) + " L" : "-"}</div></div>
+            <div class="info-cell"><div class="info-label">충진일</div><div class="info-val">${escapeHtml(m.fillDate || "-")}</div></div>
+            <div class="info-cell"><div class="info-label">초기 도수</div><div class="info-val">${m.initAbv ? escapeHtml(m.initAbv) + " %" : "-"}</div></div>
+            <div class="info-cell"><div class="info-label">초기 중량</div><div class="info-val">${m.initWeight ? escapeHtml(m.initWeight) + " kg" : "-"}</div></div>
+            <div class="info-cell"><div class="info-label">현재 위치</div><div class="info-val">📍 ${escapeHtml(m.location || "-")}</div></div>
+          </div>
+          ${m.note ? `<div class="info-cell" style="margin-top:10px;"><div class="info-label">비고</div><div class="info-val" style="font-weight:500;">${escapeHtml(m.note)}</div></div>` : ""}
+        </div>
+
+        ${isAdmin() ? `
+        <div class="card" style="border-color: var(--accent);">
+          <div class="tabs">
+            <button id="tabLogBtn" class="tab-btn active" onclick="switchAdminTab('log')">📝 작업 이력 추가</button>
+            <button id="tabEditBtn" class="tab-btn" onclick="switchAdminTab('edit')">⚙️ 기본 정보 수정</button>
+          </div>
+          <div id="adminLogPanel">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>작업 유형</label>
+                <select id="logType">
+                  <option value="도수/중량 측정">도수/중량 측정</option>
+                  <option value="샘플링">샘플링</option>
+                  <option value="위치 이동">위치 이동</option>
+                  <option value="상태 점검">상태 점검</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+              <div class="form-group"><label>작업자</label><input type="text" id="logWorker" placeholder="이름"></div>
+              <div class="form-group"><label>측정 도수 (%)</label><input type="number" step="0.1" id="logAbv" placeholder="예: 62.1"></div>
+              <div class="form-group"><label>측정 중량 (kg)</label><input type="number" step="0.1" id="logWeight" placeholder="예: 185.4"></div>
+              <div class="form-group full"><label>변경 위치 (이동 시 입력하면 현재위치 자동 변경)</label><input type="text" id="logLoc" placeholder="예: A창고-2랙-3층"></div>
+              <div class="form-group full"><label>메모 / 테이스팅 노트</label><textarea id="logMemo" rows="2" placeholder="특이사항 기록"></textarea></div>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="submitLog('${escapeHtml(m.cask)}')">이력 저장하기</button>
+          </div>
+          <div id="adminEditPanel" class="hidden">
+            ${buildMasterFormHtml(m, true)}
+          </div>
+        </div>
+        ` : ""}
+
+        <div class="card">
+          <div class="card-title">📋 작업 및 측정 이력 (${logs.length}건)</div>
+          ${logs.length === 0 ? `<div style="color:var(--muted); font-size:14px;">아직 기록된 이력이 없습니다.</div>` :
+            logs.map(l => `
+              <div class="log-item">
+                <div class="log-head">
+                  <span><span class="badge badge-log">${escapeHtml(l.actionType)}</span> <b>${escapeHtml(l.worker)}</b></span>
+                  <span class="log-date">${escapeHtml(l.date)}</span>
+                </div>
+                <div class="log-body">
+                  ${l.abv ? `도수: <b>${escapeHtml(l.abv)}%</b> &nbsp;` : ""}
+                  ${l.weight ? `중량: <b>${escapeHtml(l.weight)}kg</b> &nbsp;` : ""}
+                  ${l.newLocation ? `이동위치: <b>${escapeHtml(l.newLocation)}</b>` : ""}
+                  ${l.memo ? `<div style="margin-top:4px; color:#334155;">${escapeHtml(l.memo)}</div>` : ""}
+                </div>
+              </div>
+            `).join("")
+          }
+        </div>
+      `;
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById("tabLogBtn").classList.toggle("active", tab === "log");
+      document.getElementById("tabEditBtn").classList.toggle("active", tab === "edit");
+      document.getElementById("adminLogPanel").classList.toggle("hidden", tab !== "log");
+      document.getElementById("adminEditPanel").classList.toggle("hidden", tab !== "edit");
+    }
+
+    // 기본 정보 입력/수정 폼 생성기
+    function buildMasterFormHtml(m = {}, isEdit = false) {
+      const prefix = isEdit ? "edit_" : "new_";
+      return `
+        <div class="form-grid">
+          <div class="form-group"><label>캐스크 번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
+          <div class="form-group"><label>배치 번호</label><input type="text" id="${prefix}batch" value="${escapeHtml(m.batch || "")}" placeholder="예: B-01"></div>
+          <div class="form-group"><label>캐스크 종류</label><input type="text" id="${prefix}type" value="${escapeHtml(m.type || "")}" placeholder="예: Ex-Bourbon, Oloroso"></div>
+          <div class="form-group"><label>제조사</label><input type="text" id="${prefix}supplier" value="${escapeHtml(m.supplier || "")}" placeholder="예: Juan Pino"></div>
+          <div class="form-group"><label>용량 (L)</label><input type="number" id="${prefix}capacity" value="${escapeHtml(m.capacity || "")}" placeholder="예: 200"></div>
+          <div class="form-group"><label>충진일</label><input type="date" id="${prefix}fillDate" value="${escapeHtml(m.fillDate || "")}"></div>
+          <div class="form-group"><label>초기 도수 (%)</label><input type="number" step="0.1" id="${prefix}initAbv" value="${escapeHtml(m.initAbv || "")}" placeholder="예: 63.5"></div>
+          <div class="form-group"><label>초기 중량 (kg)</label><input type="number" step="0.1" id="${prefix}initWeight" value="${escapeHtml(m.initWeight || "")}" placeholder="예: 190.5"></div>
+          <div class="form-group"><label>현재 위치</label><input type="text" id="${prefix}location" value="${escapeHtml(m.location || "")}" placeholder="예: A창고-1랙-1층"></div>
+          <div class="form-group">
+            <label>상태</label>
+            <select id="${prefix}status">
+              ${["숙성 중", "병입 완료", "이동", "기타"].map(s => `<option value="${s}" ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group full"><label>비고</label><textarea id="${prefix}note" rows="2">${escapeHtml(m.note || "")}</textarea></div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitMaster('${prefix}')">${isEdit ? "수정 내용 저장" : "신규 오크통 등록"}</button>
+        ${!isEdit ? `<button class="btn btn-outline btn-full" onclick="closeModal('newCaskModal')">취소</button>` : ""}
+      `;
+    }
+
+    function openNewCaskModal(prefillCask = "") {
+      document.getElementById("newCaskFormContainer").innerHTML = buildMasterFormHtml({ cask: prefillCask, status: "숙성 중" }, false);
+      openModal("newCaskModal");
+    }
+
+    async function submitMaster(prefix) {
+      const cask = document.getElementById(prefix + "cask").value.trim();
+      if (!cask) return alert("캐스크 번호는 필수입니다.");
+
+      const payload = {
+        action: "saveMaster",
+        pin: getPin(),
+        cask,
+        batch: document.getElementById(prefix + "batch").value.trim(),
+        type: document.getElementById(prefix + "type").value.trim(),
+        supplier: document.getElementById(prefix + "supplier").value.trim(),
+        capacity: document.getElementById(prefix + "capacity").value.trim(),
+        fillDate: document.getElementById(prefix + "fillDate").value,
+        initAbv: document.getElementById(prefix + "initAbv").value.trim(),
+        initWeight: document.getElementById(prefix + "initWeight").value.trim(),
+        location: document.getElementById(prefix + "location").value.trim(),
+        status: document.getElementById(prefix + "status").value,
+        note: document.getElementById(prefix + "note").value.trim()
+      };
+
+      const res = await postData(payload);
+      alert(res.message);
+      if (res.success) {
+        closeModal("newCaskModal");
+        goDetail(cask);
       }
     }
 
-    // 관리자 패널 열기/닫기
-    function toggleAdmin() {
-      const panel = document.getElementById("adminPanel");
-      panel.style.display = panel.style.display === "block" ? "none" : "block";
+    async function submitLog(cask) {
+      const payload = {
+        action: "addLog",
+        pin: getPin(),
+        cask,
+        actionType: document.getElementById("logType").value,
+        worker: document.getElementById("logWorker").value.trim(),
+        abv: document.getElementById("logAbv").value.trim(),
+        weight: document.getElementById("logWeight").value.trim(),
+        newLocation: document.getElementById("logLoc").value.trim(),
+        memo: document.getElementById("logMemo").value.trim()
+      };
+
+      const res = await postData(payload);
+      alert(res.message);
+      if (res.success) init();
     }
 
-    // 구글 시트에 저장/수정 요청 보내기
-    async function saveData() {
-      const pin = document.getElementById("pin").value;
-      const cask = document.getElementById("caskInput").value.trim();
-      const abv = document.getElementById("abvInput").value.trim();
+    function showQr(caskId) {
+      const url = `${window.location.origin}${window.location.pathname}?cask=${encodeURIComponent(caskId)}`;
+      document.getElementById("qrTitle").innerText = `${caskId} QR 코드`;
+      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+      document.getElementById("qrUrlText").innerText = url;
+      openModal("qrModal");
+    }
 
-      if (!pin || !cask || !abv) return alert("모든 항목을 입력해 주세요.");
-
+    async function postData(payload) {
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ pin, cask, abv })
+        body: JSON.stringify(payload)
       });
-      const result = await res.json();
-      alert(result.message);
-
-      if (result.success) {
-        loadCask(cask); // 화면 새로고침
-        toggleAdmin();  // 관리자 창 닫기
-      }
+      return await res.json();
     }
+
+    window.onload = init;
   </script>
 </body>
 </html>
