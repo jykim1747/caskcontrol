@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오크통 관리 시스템</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 30px auto; padding: 20px; background: #f9f9f9; }
+    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    h2 { margin-top: 0; text-align: center; }
+    .info { font-size: 18px; margin: 15px 0; padding: 15px; background: #f1f5f9; border-radius: 8px; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    button.secondary { background: #64748b; }
+    #adminPanel { display: none; margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🥃 오크통 정보</h2>
+
+    <!-- 일반 조회 영역 -->
+    <div id="viewArea" class="info">정보를 불러오는 중...</div>
+
+    <!-- 관리자 모드 열기 버튼 -->
+    <button class="secondary" onclick="toggleAdmin()">관리자 모드 (등록/수정)</button>
+
+    <!-- 관리자 입력 영역 -->
+    <div id="adminPanel">
+      <input type="password" id="pin" placeholder="관리자 비밀번호 (PIN)">
+      <input type="text" id="caskInput" placeholder="캐스크 번호 (예: 001)">
+      <input type="number" step="0.1" id="abvInput" placeholder="초기 도수 (%)">
+      <button onclick="saveData()">저장하기</button>
+    </div>
+  </div>
+
+  <script>
+    // ▼ 2단계에서 복사한 구글 웹 앱 URL을 따옴표 안에 넣으세
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
+
+    // 주소창에서 ?cask=001 값 가져오기
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentCask = urlParams.get("cask");
+
+    // 페이지 열리면 바로 조회 실행
+    window.onload = () => {
+      if (!currentCask) {
+        document.getElementById("viewArea").innerHTML = "QR코드를 스캔하거나<br>주소 뒤에 <b>?cask=001</b> 을 붙여주세요.";
+        return;
+      }
+      loadCask(currentCask);
+    };
+
+    // 구글 시트에서 데이터 불러오기
+    async function loadCask(caskId) {
+      document.getElementById("viewArea").innerText = "조회 중...";
+      const res = await fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`);
+      const data = await res.json();
+
+      if (data.found) {
+        document.getElementById("viewArea").innerHTML =
+          `<b>캐스크 번호:</b> ${data.cask}<br><b>초기 도수:</b> ${data.abv}%`;
+        document.getElementById("caskInput").value = data.cask;
+        document.getElementById("abvInput").value = data.abv;
+      } else {
+        document.getElementById("viewArea").innerHTML =
+          `<b>${caskId}</b>번 캐스크 정보가 없습니다.<br>관리자 모드에서 새로 등록하세요.`;
+        document.getElementById("caskInput").value = caskId;
+      }
+    }
+
+    // 관리자 패널 열기/닫기
+    function toggleAdmin() {
+      const panel = document.getElementById("adminPanel");
+      panel.style.display = panel.style.display === "block" ? "none" : "block";
+    }
+
+    // 구글 시트에 저장/수정 요청 보내기
+    async function saveData() {
+      const pin = document.getElementById("pin").value;
+      const cask = document.getElementById("caskInput").value.trim();
+      const abv = document.getElementById("abvInput").value.trim();
+
+      if (!pin || !cask || !abv) return alert("모든 항목을 입력해 주세요.");
+
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ pin, cask, abv })
+      });
+      const result = await res.json();
+      alert(result.message);
+
+      if (result.success) {
+        loadCask(cask); // 화면 새로고침
+        toggleAdmin();  // 관리자 창 닫기
+      }
+    }
+  </script>
+</body>
+</html>
