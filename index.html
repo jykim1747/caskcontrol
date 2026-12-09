@@ -72,10 +72,10 @@
     .welcome-role {
       display: inline-block; padding: 4px 12px; border-radius: 99px;
       background: var(--primary-light); color: var(--primary);
-      font-size: 13px; font-weight: 800; margin-bottom: 10px;
+      font-size: 13px; font-weight: 800; margin-bottom: 12px;
     }
     .welcome-title {
-      font-size: 22px; font-weight: 800; color: var(--text);
+      font-size: 21px; font-weight: 800; color: var(--text);
       margin: 0 0 10px 0; word-break: keep-all;
     }
     .welcome-title span { color: var(--primary); }
@@ -200,11 +200,11 @@
       <p style="font-size:13px; color:var(--muted);">등록된 담당자 이름과 비밀번호를 입력하세요.</p>
       <div class="form-group">
         <label>이름</label>
-        <input type="text" id="loginNameInput" placeholder="예: 홍길동">
+        <input type="text" id="loginNameInput" placeholder="예: 김재영">
       </div>
       <div class="form-group">
         <label>비밀번호</label>
-        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰번호 입니다." onkeyup="if(event.key==='Enter') doLogin()">
+        <input type="password" id="loginPinInput" placeholder="비밀번호 입력" onkeyup="if(event.key==='Enter') doLogin()">
       </div>
       <button id="loginSubmitBtn" class="btn btn-primary btn-full" onclick="doLogin()">로그인</button>
       <button class="btn btn-outline btn-full" onclick="closeModal('loginModal')">취소</button>
@@ -278,23 +278,26 @@
       const box = document.getElementById("headerBtns");
       const auth = getAuth();
       if (auth) {
-        const displayUser = `${auth.role ? auth.role + " " : ""}${auth.name}님`;
-        box.innerHTML = `<span class="badge" style="margin-right:6px;">👤 ${escapeHtml(displayUser)}</span>
+        const parts = [auth.role, auth.name, auth.title].filter(Boolean).join(" ");
+        box.innerHTML = `<span class="badge" style="margin-right:6px;">👤 ${escapeHtml(parts)} 님</span>
           <button class="btn btn-outline btn-sm" onclick="doLogout()">로그아웃</button>`;
       } else {
         box.innerHTML = `<button class="btn btn-outline btn-sm" onclick="openLoginModal()">관리자 로그인</button>`;
       }
     }
 
-    // 역할 + 이름 환영 로딩 화면 렌더링
-    function renderWelcomeLoading(role, name) {
-      const roleText = role ? `<div class="welcome-role">${escapeHtml(role)}</div>` : "";
-      const fullLabel = role ? `${escapeHtml(role)} <span>${escapeHtml(name)}</span> 님 환영합니다` : `<span>${escapeHtml(name)}</span> 님 환영합니다`;
+    // "역할" "이름" "호칭" 님 환영합니다 로딩 화면 렌더링
+    function renderWelcomeLoading(auth) {
+      const roleBadge = auth.role ? `<div class="welcome-role">${escapeHtml(auth.role)}</div>` : "";
+      const roleHtml = auth.role ? `${escapeHtml(auth.role)} ` : "";
+      const titleHtml = auth.title ? ` ${escapeHtml(auth.title)}` : "";
+      const fullGreeting = `${roleHtml}<span>${escapeHtml(auth.name)}</span>${titleHtml} 님 환영합니다`;
+
       document.getElementById("app").innerHTML = `
         <div class="welcome-card">
           <div style="font-size:42px; margin-bottom:10px;">🥃</div>
-          ${roleText}
-          <h2 class="welcome-title">${fullLabel}</h2>
+          ${roleBadge}
+          <h2 class="welcome-title">${fullGreeting}</h2>
           <p class="welcome-sub">오크통 숙성 관리 데이터를 불러오는 중입니다...</p>
           <div class="spinner"></div>
         </div>
@@ -323,9 +326,14 @@
       try {
         const res = await postData({ action: "login", userName, pin });
         if (res.success) {
-          sessionStorage.setItem("cask_user_auth", JSON.stringify({ name: res.name, role: res.role || "", pin }));
+          sessionStorage.setItem("cask_user_auth", JSON.stringify({
+            name: res.name,
+            role: res.role || "",
+            title: res.title || "",
+            pin
+          }));
           closeModal("loginModal");
-          init(true); // 직후 환영 로딩 화면 표시
+          init(true);
         } else {
           alert(res.message);
         }
@@ -370,7 +378,7 @@
       // 1. QR 스캔 접속 (?cask=번호)
       if (caskId) {
         if (justLoggedIn && auth) {
-          renderWelcomeLoading(auth.role, auth.name);
+          renderWelcomeLoading(auth);
         } else {
           document.getElementById("app").innerHTML = `<div class="loading">오크통 정보를 불러오는 중...</div>`;
         }
@@ -396,7 +404,7 @@
       }
 
       // 3. 기본 주소 접속 (로그인된 담당자) -> 환영 로딩 화면 후 전체 목록 표시
-      renderWelcomeLoading(auth.role, auth.name);
+      renderWelcomeLoading(auth);
       try {
         const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 1100)) : Promise.resolve();
         const [res] = await Promise.all([
