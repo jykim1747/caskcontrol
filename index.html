@@ -415,7 +415,7 @@
               <span class="badge badge-legal">${escapeHtml(m.usageType || "저장용(숙성)")}</span>
             </div>
             <div class="info-grid">
-              <div class="info-cell" style="background:#fff;"><div class="info-label">용기의 종류 및 번호 (외면필수)</div><div class="info-val">${escapeHtml(m.legalLabel || "미입력 (수정에서 입력)")}</div></div>
+              <div class="info-cell" style="background:#fff;"><div class="info-label">용기의 종류 및 번호</div><div class="info-val">${escapeHtml(m.legalLabel || "미입력 (수정에서 입력)")}</div></div>
               <div class="info-cell" style="background:#fff;"><div class="info-label">전용량 (L 미만 버림)</div><div class="info-val">${formatLegalCapacity(m.capacity)}</div></div>
               <div class="info-cell" style="background:#fff;"><div class="info-label">검정(측정)연월일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.certDate))}</div></div>
               <div class="info-cell" style="background:#fff;"><div class="info-label">측정방법</div><div class="info-val">${escapeHtml(m.certMethod || "-")}</div></div>
