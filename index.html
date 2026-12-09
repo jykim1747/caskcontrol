@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>오크통 숙성 관리 시스템</title>
-<link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
   <link rel="shortcut icon" type="image/png" href="./icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="./icon.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -59,6 +59,7 @@
     }
     .badge-done { background: #e2e8f0; color: #475569; }
     .badge-log { background: #dbeafe; color: #1e40af; }
+    .badge-legal { background: #dcfce7; color: #166534; }
 
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
@@ -91,6 +92,33 @@
       margin-bottom: 14px; text-align: center; font-size: 14px;
     }
 
+    /* 법정 용기측정 표기 박스 */
+    .legal-box {
+      border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px;
+      padding: 12px; margin-bottom: 14px;
+    }
+    .legal-header {
+      font-size: 12px; font-weight: 800; color: #334155;
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* 인쇄용 법정표기 + QR 통합 라벨 */
+    .printable-label {
+      border: 2px solid #0f172a; border-radius: 8px; padding: 14px;
+      background: #fff; color: #000; text-align: left;
+    }
+    .label-top {
+      border-bottom: 1.5px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800;
+    }
+    .label-main {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .label-text { flex: 1; font-size: 12px; line-height: 1.55; }
+    .label-no { font-size: 16px; font-weight: 900; margin-bottom: 4px; word-break: keep-all; }
+    .label-qr img { display: block; border: 1px solid #e2e8f0; }
+
     .log-item { border-left: 3px solid var(--accent); padding: 8px 0 8px 12px; margin-bottom: 12px; }
     .log-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
     .log-date { color: var(--muted); font-size: 12px; }
@@ -99,6 +127,10 @@
     .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .form-group { margin-bottom: 10px; }
     .form-group.full { grid-column: 1 / -1; }
+    .form-section-title {
+      grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: var(--primary);
+      border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-top: 6px;
+    }
     label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
     .tab-btn { flex: 1; padding: 9px; border: 1px solid var(--border); background: #f1f5f9; border-radius: 8px; font-weight: 700; cursor: pointer; }
@@ -112,10 +144,17 @@
       background: #fff; border-radius: 14px; padding: 20px; width: 100%;
       max-width: 480px; max-height: 90vh; overflow-y: auto;
     }
-    .qr-box { text-align: center; padding: 12px; }
-    .qr-box img { border: 8px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; }
     .hidden { display: none !important; }
     .loading { text-align: center; padding: 40px; color: var(--muted); font-weight: 600; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printableLabel, #printableLabel * { visibility: visible; }
+      #printableLabel {
+        position: fixed; left: 10px; top: 10px; width: 360px;
+        border: 2px solid #000 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -124,7 +163,6 @@
       <div class="logo" onclick="goList()">🥃 오크통 관리</div>
       <div id="headerBtns"></div>
     </header>
-
     <div id="app"><div class="loading">데이터를 불러오는 중...</div></div>
   </div>
 
@@ -139,14 +177,31 @@
     </div>
   </div>
 
-  <!-- QR 코드 보기 모달 -->
+  <!-- 법정 표기 + QR 코드 통합 라벨 모달 -->
   <div id="qrModal" class="modal-bg">
-    <div class="modal-box" style="max-width:340px;">
-      <h3 style="margin-top:0; text-align:center;" id="qrTitle">QR 코드</h3>
-      <div class="qr-box">
-        <img id="qrImg" src="" alt="QR Code" width="200" height="200">
-        <p id="qrUrlText" style="font-size:11px; color:var(--muted); word-break:break-all; margin-top:10px;"></p>
+    <div class="modal-box" style="max-width:420px;">
+      <h3 style="margin-top:0; margin-bottom:12px;">🏷 주류 사용용기 표시표 (QR 라벨)</h3>
+      <div id="printableLabel" class="printable-label">
+        <div class="label-top">
+          <span>주류 저장용기 표시표</span>
+          <span>고시 제4조</span>
+        </div>
+        <div class="label-main">
+          <div class="label-text">
+            <div style="font-size:11px; color:#475569;">용기의 종류 및 번호</div>
+            <div class="label-no" id="lblLegalNo">-</div>
+            <div><b>용도:</b> <span id="lblUsage">저장용(숙성)</span></div>
+            <div><b>전용량:</b> <span id="lblCap">-</span></div>
+            <div><b>검정일:</b> <span id="lblCert">-</span></div>
+            <div style="font-size:11px; color:#475569; margin-top:3px;">관리번호: <span id="lblCaskId">-</span></div>
+          </div>
+          <div class="label-qr">
+            <img id="qrImg" src="" alt="QR Code" width="125" height="125">
+          </div>
+        </div>
       </div>
+      <p id="qrUrlText" style="font-size:11px; color:var(--muted); word-break:break-all; margin:10px 0;"></p>
+      <button class="btn btn-primary btn-full" onclick="window.print()">🖨 라벨 인쇄하기</button>
       <button class="btn btn-outline btn-full" onclick="closeModal('qrModal')">닫기</button>
     </div>
   </div>
@@ -161,7 +216,7 @@
 
   <script>
     // ▼ 여기에 본인의 구글 웹 앱 URL을 넣으세요
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
+    const SCRIPT_URL = "여기에_구글_웹앱_URL_붙여넣기";
 
     let allCasks = [];
     let currentDetail = null;
@@ -247,7 +302,6 @@
       }
     }
 
-    // 날짜에 요일 붙이기 (2026-11-30 -> 2026-11-30 (월))
     function formatDateWithDay(dateStr) {
       if (!dateStr) return "-";
       const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -269,6 +323,12 @@
       return `숙성 경과: ${years > 0 ? years + "년 " : ""}${months}개월 (총 ${diffDays}일)`;
     }
 
+    function formatLegalCapacity(capStr) {
+      const n = parseFloat(capStr);
+      if (isNaN(n)) return "-";
+      return n >= 10 ? `${Math.floor(n)} L` : `${n} L`;
+    }
+
     function renderList() {
       const agingCount = allCasks.filter(c => c.status === "숙성 중").length;
       document.getElementById("app").innerHTML = `
@@ -277,7 +337,7 @@
           <div class="stat-box"><div class="stat-num">${agingCount}</div><div class="stat-label">현재 숙성 중</div></div>
         </div>
         <div class="search-bar">
-          <input type="text" id="searchInput" placeholder="번호, 종류, 제조사, 위치 검색..." oninput="filterList()">
+          <input type="text" id="searchInput" placeholder="번호, 법정표기, 종류, 위치 검색..." oninput="filterList()">
           <select id="statusFilter" onchange="filterList()">
             <option value="">전체 상태</option>
             <option value="숙성 중">숙성 중</option>
@@ -296,7 +356,7 @@
       const q = (document.getElementById("searchInput").value || "").toLowerCase();
       const st = document.getElementById("statusFilter").value;
       const filtered = allCasks.filter(c => {
-        const matchText = [c.cask, c.type, c.supplier, c.location, c.batch].join(" ").toLowerCase().includes(q);
+        const matchText = [c.cask, c.legalLabel, c.type, c.supplier, c.location, c.batch].join(" ").toLowerCase().includes(q);
         const matchStatus = !st || c.status === st;
         return matchText && matchStatus;
       });
@@ -311,6 +371,7 @@
         <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
           <div>
             <div class="cask-id">${escapeHtml(c.cask)} <span style="font-weight:500; font-size:13px; color:var(--muted);">${escapeHtml(c.type)}</span></div>
+            ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
             <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(formatDateWithDay(c.fillDate))} · ${escapeHtml(c.initAbv || "-")}%</div>
           </div>
           <span class="badge ${c.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(c.status)}</span>
@@ -337,7 +398,7 @@
       document.getElementById("app").innerHTML = `
         <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
           <button class="btn btn-outline btn-sm" onclick="goList()">← 전체 목록</button>
-          <button class="btn btn-outline btn-sm" onclick="showQr('${escapeHtml(m.cask)}')">📱 QR 코드 보기</button>
+          <button class="btn btn-primary btn-sm" onclick="showQr()">🏷 법정표기 QR라벨</button>
         </div>
 
         <div class="card">
@@ -346,15 +407,29 @@
             <span class="badge ${m.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(m.status)}</span>
           </div>
           <div class="aging-banner">${calcAging(m.fillDate)}</div>
+
+          <!-- 용기측정부 법정 표기 영역 -->
+          <div class="legal-box">
+            <div class="legal-header">
+              <span>📋 용기측정부 법정 표기사항 (고시 제4조)</span>
+              <span class="badge badge-legal">${escapeHtml(m.usageType || "저장용(숙성)")}</span>
+            </div>
+            <div class="info-grid">
+              <div class="info-cell" style="background:#fff;"><div class="info-label">용기의 종류 및 번호 (외면필수)</div><div class="info-val">${escapeHtml(m.legalLabel || "미입력 (수정에서 입력)")}</div></div>
+              <div class="info-cell" style="background:#fff;"><div class="info-label">전용량 (L 미만 버림)</div><div class="info-val">${formatLegalCapacity(m.capacity)}</div></div>
+              <div class="info-cell" style="background:#fff;"><div class="info-label">검정(측정)연월일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.certDate))}</div></div>
+              <div class="info-cell" style="background:#fff;"><div class="info-label">측정방법</div><div class="info-val">${escapeHtml(m.certMethod || "-")}</div></div>
+            </div>
+          </div>
+
           <div class="info-grid">
             <div class="info-cell"><div class="info-label">캐스크 종류</div><div class="info-val">${escapeHtml(m.type || "-")}</div></div>
             <div class="info-cell"><div class="info-label">제조사</div><div class="info-val">${escapeHtml(m.supplier || "-")}</div></div>
             <div class="info-cell"><div class="info-label">배치 번호</div><div class="info-val">${escapeHtml(m.batch || "-")}</div></div>
-            <div class="info-cell"><div class="info-label">용량</div><div class="info-val">${m.capacity ? escapeHtml(m.capacity) + " L" : "-"}</div></div>
             <div class="info-cell"><div class="info-label">충진일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.fillDate))}</div></div>
             <div class="info-cell"><div class="info-label">초기 도수</div><div class="info-val">${m.initAbv ? escapeHtml(m.initAbv) + " %" : "-"}</div></div>
             <div class="info-cell"><div class="info-label">초기 중량</div><div class="info-val">${m.initWeight ? escapeHtml(m.initWeight) + " kg" : "-"}</div></div>
-            <div class="info-cell"><div class="info-label">현재 위치</div><div class="info-val">📍 ${escapeHtml(m.location || "-")}</div></div>
+            <div class="info-cell" style="grid-column:1/-1;"><div class="info-label">현재 위치</div><div class="info-val">📍 ${escapeHtml(m.location || "-")}</div></div>
           </div>
           ${m.note ? `<div class="info-cell" style="margin-top:10px;"><div class="info-label">비고</div><div class="info-val" style="font-weight:500;">${escapeHtml(m.note)}</div></div>` : ""}
         </div>
@@ -363,7 +438,7 @@
         <div class="card" style="border-color: var(--accent);">
           <div class="tabs">
             <button id="tabLogBtn" class="tab-btn active" onclick="switchAdminTab('log')">📝 작업 이력 추가</button>
-            <button id="tabEditBtn" class="tab-btn" onclick="switchAdminTab('edit')">⚙️ 기본 정보 수정</button>
+            <button id="tabEditBtn" class="tab-btn" onclick="switchAdminTab('edit')">⚙️ 기본·검정 정보 수정</button>
           </div>
           <div id="adminLogPanel">
             <div class="form-grid">
@@ -424,16 +499,28 @@
       const prefix = isEdit ? "edit_" : "new_";
       return `
         <div class="form-grid">
-          <div class="form-group"><label>캐스크 번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
+          <div class="form-section-title">1. 주세법 용기측정부 표기사항</div>
+          <div class="form-group full"><label>용기의 종류 및 번호 (고시 제4조 외면 필수표기)</label><input type="text" id="${prefix}legalLabel" value="${escapeHtml(m.legalLabel || "")}" placeholder="예: 목제통(오크통) 제1호"></div>
+          <div class="form-group"><label>용도구분</label><input type="text" id="${prefix}usageType" value="${escapeHtml(m.usageType || "저장용(숙성)")}"></div>
+          <div class="form-group"><label>전용량 (L)</label><input type="number" id="${prefix}capacity" value="${escapeHtml(m.capacity || "")}" placeholder="예: 200"></div>
+          <div class="form-group"><label>검정(측정)연월일</label><input type="date" id="${prefix}certDate" value="${escapeHtml(m.certDate || "")}"></div>
+          <div class="form-group">
+            <label>측정방법</label>
+            <select id="${prefix}certMethod">
+              ${["", "수측", "계측"].map(v => `<option value="${v}" ${m.certMethod === v ? "selected" : ""}>${v || "선택"}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-section-title">2. 증류소 숙성 관리 정보</div>
+          <div class="form-group"><label>캐스크 관리번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
           <div class="form-group"><label>배치 번호</label><input type="text" id="${prefix}batch" value="${escapeHtml(m.batch || "")}" placeholder="예: B-01"></div>
           <div class="form-group"><label>캐스크 종류</label><input type="text" id="${prefix}type" value="${escapeHtml(m.type || "")}" placeholder="예: Ex-Bourbon, Oloroso"></div>
           <div class="form-group"><label>제조사</label><input type="text" id="${prefix}supplier" value="${escapeHtml(m.supplier || "")}" placeholder="예: Juan Pino"></div>
-          <div class="form-group"><label>용량 (L)</label><input type="number" id="${prefix}capacity" value="${escapeHtml(m.capacity || "")}" placeholder="예: 200"></div>
           <div class="form-group"><label>충진일</label><input type="date" id="${prefix}fillDate" value="${escapeHtml(m.fillDate || "")}"></div>
-          <div class="form-group"><label>초기 도수 (%)</label><input type="number" step="0.1" id="${prefix}initAbv" value="${escapeHtml(m.initAbv || "")}" placeholder="예: 63.5"></div>
-          <div class="form-group"><label>초기 중량 (kg)</label><input type="number" step="0.1" id="${prefix}initWeight" value="${escapeHtml(m.initWeight || "")}" placeholder="예: 190.5"></div>
+          <div class="form-group"><label>초기 도수 (%)</label><input type="number" step="0.01" id="${prefix}initAbv" value="${escapeHtml(m.initAbv || "")}" placeholder="예: 59.96"></div>
+          <div class="form-group"><label>초기 중량 (kg)</label><input type="number" step="0.1" id="${prefix}initWeight" value="${escapeHtml(m.initWeight || "")}" placeholder="예: 180.5"></div>
           <div class="form-group"><label>현재 위치</label><input type="text" id="${prefix}location" value="${escapeHtml(m.location || "")}" placeholder="예: A창고-1랙-1층"></div>
-          <div class="form-group">
+          <div class="form-group full">
             <label>상태</label>
             <select id="${prefix}status">
               ${["숙성 중", "병입 완료", "이동", "기타"].map(s => `<option value="${s}" ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -447,22 +534,26 @@
     }
 
     function openNewCaskModal(prefillCask = "") {
-      document.getElementById("newCaskFormContainer").innerHTML = buildMasterFormHtml({ cask: prefillCask, status: "숙성 중" }, false);
+      document.getElementById("newCaskFormContainer").innerHTML = buildMasterFormHtml({ cask: prefillCask, status: "숙성 중", usageType: "저장용(숙성)" }, false);
       openModal("newCaskModal");
     }
 
     async function submitMaster(prefix) {
       const cask = document.getElementById(prefix + "cask").value.trim();
-      if (!cask) return alert("캐스크 번호는 필수입니다.");
+      if (!cask) return alert("캐스크 관리번호는 필수입니다.");
 
       const payload = {
         action: "saveMaster",
         pin: getPin(),
         cask,
+        legalLabel: document.getElementById(prefix + "legalLabel").value.trim(),
+        usageType: document.getElementById(prefix + "usageType").value.trim(),
+        capacity: document.getElementById(prefix + "capacity").value.trim(),
+        certDate: document.getElementById(prefix + "certDate").value,
+        certMethod: document.getElementById(prefix + "certMethod").value,
         batch: document.getElementById(prefix + "batch").value.trim(),
         type: document.getElementById(prefix + "type").value.trim(),
         supplier: document.getElementById(prefix + "supplier").value.trim(),
-        capacity: document.getElementById(prefix + "capacity").value.trim(),
         fillDate: document.getElementById(prefix + "fillDate").value,
         initAbv: document.getElementById(prefix + "initAbv").value.trim(),
         initWeight: document.getElementById(prefix + "initWeight").value.trim(),
@@ -497,10 +588,18 @@
       if (res.success) init();
     }
 
-    function showQr(caskId) {
-      const url = `${window.location.origin}${window.location.pathname}?cask=${encodeURIComponent(caskId)}`;
-      document.getElementById("qrTitle").innerText = `${caskId} QR 코드`;
-      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+    function showQr() {
+      if (!currentDetail || !currentDetail.master) return;
+      const m = currentDetail.master;
+      const url = `${window.location.origin}${window.location.pathname}?cask=${encodeURIComponent(m.cask)}`;
+
+      document.getElementById("lblLegalNo").innerText = m.legalLabel || `목제통 (${m.cask})`;
+      document.getElementById("lblUsage").innerText = m.usageType || "저장용(숙성)";
+      document.getElementById("lblCap").innerText = formatLegalCapacity(m.capacity);
+      document.getElementById("lblCert").innerText = m.certDate ? `${m.certDate}${m.certMethod ? " (" + m.certMethod + ")" : ""}` : "-";
+      document.getElementById("lblCaskId").innerText = m.cask;
+
+      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
       document.getElementById("qrUrlText").innerText = url;
       openModal("qrModal");
     }
