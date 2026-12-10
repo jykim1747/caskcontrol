@@ -33,6 +33,7 @@
       padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px) 14px;
       line-height: 1.5;
       word-break: keep-all; overflow-wrap: anywhere;
+      -webkit-text-size-adjust: 100%;
     }
     .container { max-width: 720px; margin: 0 auto; }
     header {
@@ -108,8 +109,8 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* 대시보드 KPI 및 현황 요약 */
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
-    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; min-width: 0; }
     .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); line-height: 1.2; }
     .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
@@ -128,12 +129,12 @@
     }
     .dash-sec-title:first-of-type { margin-top: 0; }
     .age-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
     }
     .age-box {
       background: #f8fafc; border: 1.5px solid var(--border);
       border-radius: 9px; padding: 8px 4px; text-align: center;
-      cursor: pointer; transition: 0.12s;
+      cursor: pointer; transition: 0.12s; min-width: 0;
     }
     .age-box.mature {
       background: #fffbeb; border-color: #fcd34d;
@@ -166,13 +167,33 @@
       margin-bottom: 10px;
     }
 
+    /* 아이폰 사파리 입력칸 높이·너비 통일 */
     .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
     input, select, textarea {
-      width: 100%; padding: 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff;
+      width: 100%; max-width: 100%; min-width: 0;
+      min-height: 42px;
+      padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; font-family: inherit;
+      background: #fff; color: var(--text);
     }
-    input[type="file"] { padding: 7px; font-size: 13px; }
-    .search-bar select { width: 120px; flex-shrink: 0; }
+    select {
+      -webkit-appearance: none;
+      appearance: none;
+      padding-right: 28px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px;
+    }
+    input[type="date"] {
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+      line-height: 1.3;
+    }
+    input[type="file"] { padding: 7px; font-size: 13px; min-height: auto; }
+    textarea { min-height: 64px; }
+    .search-bar select { width: 118px; flex-shrink: 0; }
 
     .cask-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -206,8 +227,8 @@
       border-radius: 8px; border: 1px solid var(--border);
     }
 
-    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .info-cell { background: #f8fafc; padding: 10px 11px; border-radius: 8px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .info-cell { background: #f8fafc; padding: 10px 11px; border-radius: 8px; min-width: 0; }
     .info-label { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
     .info-val { font-size: 14.5px; font-weight: 700; margin-top: 3px; }
     .aging-banner {
@@ -246,8 +267,8 @@
     .log-date { color: var(--muted); font-size: 12px; }
     .log-body { font-size: 14px; }
 
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .form-group { margin-bottom: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .form-group { margin-bottom: 6px; min-width: 0; }
     .form-group.full { grid-column: 1 / -1; }
     .form-section-title {
       grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: var(--primary);
@@ -255,7 +276,11 @@
     }
     label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-    .tab-btn { flex: 1; padding: 9px; border: 1px solid var(--border); background: #f1f5f9; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .tab-btn {
+      flex: 1; min-width: 0; padding: 9px 6px; border: 1px solid var(--border);
+      background: #f1f5f9; border-radius: 8px; font-weight: 700; cursor: pointer;
+      font-size: 13px; white-space: nowrap;
+    }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .modal-bg {
@@ -303,7 +328,7 @@
       </div>
       <div class="form-group">
         <label>비밀번호</label>
-        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다." onkeyup="if(event.key==='Enter') doLogin()">
+        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다" onkeyup="if(event.key==='Enter') doLogin()">
       </div>
       <button id="loginSubmitBtn" class="btn btn-primary btn-full" onclick="doLogin()">로그인</button>
       <button class="btn btn-outline btn-full" onclick="closeModal('loginModal')">취소</button>
@@ -1049,14 +1074,14 @@
           </div>
 
           <div class="form-section-title">2. 증류소 숙성 관리 정보</div>
-          <div class="form-group"><label>캐스크 관리번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
+          <div class="form-group full"><label>캐스크 관리번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
+          <div class="form-group full"><label>캐스크 종류</label><input type="text" id="${prefix}type" value="${escapeHtml(m.type || "")}" placeholder="예: Ex-Bourbon, Oloroso"></div>
           <div class="form-group"><label>배치 번호</label><input type="text" id="${prefix}batch" value="${escapeHtml(m.batch || "")}" placeholder="예: B-01"></div>
-          <div class="form-group"><label>캐스크 종류</label><input type="text" id="${prefix}type" value="${escapeHtml(m.type || "")}" placeholder="예: Ex-Bourbon, Oloroso"></div>
           <div class="form-group"><label>제조사</label><input type="text" id="${prefix}supplier" value="${escapeHtml(m.supplier || "")}" placeholder="예: Juan Pino"></div>
           <div class="form-group"><label>충진일</label><input type="date" id="${prefix}fillDate" value="${escapeHtml(m.fillDate || "")}"></div>
+          <div class="form-group"><label>현재 위치</label><input type="text" id="${prefix}location" value="${escapeHtml(m.location || "")}" placeholder="예: A창고-1랙-1층"></div>
           <div class="form-group"><label>초기 도수 (%)</label><input type="number" step="0.01" id="${prefix}initAbv" value="${escapeHtml(m.initAbv || "")}" placeholder="예: 59.96"></div>
           <div class="form-group"><label>초기 중량 (kg)</label><input type="number" step="0.1" id="${prefix}initWeight" value="${escapeHtml(m.initWeight || "")}" placeholder="예: 180.5"></div>
-          <div class="form-group"><label>현재 위치</label><input type="text" id="${prefix}location" value="${escapeHtml(m.location || "")}" placeholder="예: A창고-1랙-1층"></div>
           <div class="form-group full">
             <label>상태</label>
             <select id="${prefix}status">
