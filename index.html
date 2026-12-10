@@ -113,11 +113,29 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* 대시보드 KPI 및 현황 요약 */
+    /* 대시보드 KPI 및 추정 숙성량·병입 산출 카드 */
     .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
     .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; min-width: 0; }
     .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); line-height: 1.2; }
     .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .yield-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .yield-box {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 11px;
+      padding: 12px 11px; min-width: 0;
+    }
+    .yield-box.mature {
+      background: #fffbeb; border-color: #fcd34d; cursor: pointer; transition: 0.12s;
+    }
+    .yield-box.mature.active {
+      border-color: var(--primary); background: var(--primary-light);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .yield-title { font-size: 11.5px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+    .yield-box.mature .yield-title { color: #92400e; }
+    .yield-main { font-size: 18px; font-weight: 800; color: var(--primary); line-height: 1.25; }
+    .yield-sub { font-size: 11.5px; font-weight: 700; color: #334155; margin-top: 4px; line-height: 1.35; }
+    .yield-note { font-size: 11px; color: var(--muted); text-align: right; margin: -4px 2px 10px 0; }
 
     .dash-card {
       background: #fff; border: 1px solid var(--border);
@@ -240,6 +258,9 @@
       background: var(--primary-light); color: var(--primary);
       padding: 10px 14px; border-radius: 8px; font-weight: 700;
       margin-bottom: 14px; text-align: center; font-size: 14px;
+    }
+    .aging-sub-banner {
+      font-size: 12px; font-weight: 700; color: #92400e; margin-top: 4px;
     }
 
     .legal-box {
@@ -478,7 +499,7 @@
     function renderWelcomeLoading(auth) {
       const roleHtml = auth.role ? `${escapeHtml(auth.role)} ` : "";
       const titleHtml = auth.title ? ` ${escapeHtml(auth.title)}` : "";
-      const fullGreeting = `${roleHtml}<span>${escapeHtml(auth.name)}</span>${titleHtml} 님 환영합니다`;
+      const fullGreeting = `${roleHtml}<span>${escapeHtml(auth.name)}</span>${titleHtml}님 환영합니다`;
 
       document.getElementById("app").innerHTML = `
         <div class="welcome-card">
@@ -688,6 +709,48 @@
       return "0y";
     }
 
+    // 개별 캐스크 추정 숙성량 및 예상 병 수(700ml) 계산
+    // 흡습량 4% 제외 (* 0.96), 월 증발량 0.67% 반영 ((1 - 0.0067)^경과월수)
+    function calcCaskMetrics(c, overrideAbv = null) {
+      const initWeight = parseFloat(c.initWeight) || 0;
+      const initVolL = initWeight > 0 ? initWeight / 0.9 : 0;
+      const days = getAgingDays(c.fillDate);
+      const elapsedMonths = days !== null && days > 0 ? days / 30.4375 : 0;
+
+      const estMaturedL = initVolL > 0
+        ? initVolL * 0.96 * Math.pow(1 - 0.0067, elapsedMonths)
+        : 0;
+
+      const abvVal = parseFloat(overrideAbv || c.latestAbv || c.initAbv);
+      const effectiveAbv = !isNaN(abvVal) && abvVal > 0 ? abvVal : 0;
+      const estBottles = estMaturedL > 0 ? Math.floor(estMaturedL / 0.7) : 0;
+
+      return { initVolL, estMaturedL, effectiveAbv, estBottles, days };
+    }
+
+    // 여러 오크통의 숙성량·병 수·가중평균 Cask Strength 도수 집계
+    function summarizeMaturation(casks) {
+      let totalInitL = 0;
+      let totalMaturedL = 0;
+      let totalAlcoholL = 0;
+      let volWithAbv = 0;
+
+      casks.forEach(c => {
+        const m = calcCaskMetrics(c);
+        totalInitL += m.initVolL;
+        totalMaturedL += m.estMaturedL;
+        if (m.estMaturedL > 0 && m.effectiveAbv > 0) {
+          totalAlcoholL += m.estMaturedL * m.effectiveAbv;
+          volWithAbv += m.estMaturedL;
+        }
+      });
+
+      const avgAbv = volWithAbv > 0 ? totalAlcoholL / volWithAbv : 0;
+      const totalBottles = totalMaturedL > 0 ? Math.floor(totalMaturedL / 0.7) : 0;
+
+      return { totalInitL, totalMaturedL, avgAbv, totalBottles };
+    }
+
     function getBaseCaskType(typeStr) {
       if (!typeStr) return "미지정";
       return String(typeStr).split("(")[0].trim() || "미지정";
@@ -728,7 +791,11 @@
       const prevStatus = document.getElementById("statusFilter") ? document.getElementById("statusFilter").value : "";
 
       const agingCasks = allCasks.filter(c => c.status === "숙성 중");
+      const mature3YCasks = agingCasks.filter(c => getAgeBucket(c.fillDate) === "3y");
+
       const totalAgingVolume = agingCasks.reduce((sum, c) => sum + (parseFloat(c.capacity) || 0), 0);
+      const allYield = summarizeMaturation(agingCasks);
+      const mature3YYield = summarizeMaturation(mature3YCasks);
 
       const ageCounts = { "3y": 0, "2y": 0, "1y": 0, "0y": 0 };
       agingCasks.forEach(c => {
@@ -764,6 +831,8 @@
         { val: "0y", label: "1년 미만", count: ageCounts["0y"], mature: false }
       ];
 
+      const is3YActive = dashFilter && dashFilter.kind === "age" && dashFilter.value === "3y";
+
       document.getElementById("app").innerHTML = `
         <div class="sync-bar">
           <span>${isSyncing ? "⏳ 최신 데이터 동기화 중..." : "✅ 최신 상태"}</span>
@@ -774,12 +843,28 @@
           <div class="stat-box">
             <div class="stat-num">${allCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
             <div class="stat-label">전체 등록 오크통</div>
+            ${totalAgingVolume > 0 ? `<div style="font-size:11.5px; color:var(--muted); font-weight:600; margin-top:3px;">총 체적 ${Math.floor(totalAgingVolume).toLocaleString()} L</div>` : ""}
           </div>
           <div class="stat-box">
             <div class="stat-num">${agingCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
-            <div class="stat-label">현재 숙성 중 ${totalAgingVolume > 0 ? `(${Math.floor(totalAgingVolume).toLocaleString()} L)` : ""}</div>
+            <div class="stat-label">현재 숙성 중</div>
+            ${allYield.totalInitL > 0 ? `<div style="font-size:11.5px; color:var(--accent); font-weight:700; margin-top:3px;">초기 주입량 ${Math.round(allYield.totalInitL).toLocaleString()} L</div>` : ""}
           </div>
         </div>
+
+        <div class="yield-grid">
+          <div class="yield-box">
+            <div class="yield-title">🥃 전체 추정 숙성량</div>
+            <div class="yield-main">${Math.round(allYield.totalMaturedL).toLocaleString()} L <span style="font-size:12.5px; font-weight:700; color:#475569;">(약 ${allYield.totalBottles.toLocaleString()}병)</span></div>
+            <div class="yield-sub">Cask strength (약 ${allYield.avgAbv > 0 ? allYield.avgAbv.toFixed(1) + "%" : "-"}, ${allYield.totalBottles.toLocaleString()}병)</div>
+          </div>
+          <div class="yield-box mature ${is3YActive ? "active" : ""}" onclick="toggleDashFilter('age', '3y', '숙성기간: 3년 이상')">
+            <div class="yield-title">⭐ 3년 이상 추정 숙성량 (${mature3YCasks.length}통)</div>
+            <div class="yield-main">${Math.round(mature3YYield.totalMaturedL).toLocaleString()} L <span style="font-size:12.5px; font-weight:700; color:#92400e;">(약 ${mature3YYield.totalBottles.toLocaleString()}병)</span></div>
+            <div class="yield-sub">Cask strength (약 ${mature3YYield.avgAbv > 0 ? mature3YYield.avgAbv.toFixed(1) + "%" : "-"}, ${mature3YYield.totalBottles.toLocaleString()}병)</div>
+          </div>
+        </div>
+        <div class="yield-note">※ 흡습 4% 제외 · 월 증발 0.67% · 최종도수(미측정 시 초기도수) · 700ml 병 기준</div>
 
         <div class="dash-card" id="dashboardArea">
           <div class="dash-header">
@@ -892,20 +977,23 @@
         return;
       }
 
-      area.innerHTML = filtered.map(c => `
-        <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
-          <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
-            ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
-            <div style="min-width:0;">
-              <div class="cask-id">${escapeHtml(c.cask)}</div>
-              ${c.type ? `<div style="font-size:13px; font-weight:600; color:var(--muted); margin-top:1px;">${escapeHtml(c.type)}</div>` : ""}
-              ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
-              <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(formatDateWithDay(c.fillDate))} · ${escapeHtml(c.initAbv || "-")}%</div>
+      area.innerHTML = filtered.map(c => {
+        const displayAbv = c.latestAbv || c.initAbv || "-";
+        return `
+          <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
+            <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+              ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
+              <div style="min-width:0;">
+                <div class="cask-id">${escapeHtml(c.cask)}</div>
+                ${c.type ? `<div style="font-size:13px; font-weight:600; color:var(--muted); margin-top:1px;">${escapeHtml(c.type)}</div>` : ""}
+                ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
+                <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(formatDateWithDay(c.fillDate))} · ${escapeHtml(displayAbv)}%</div>
+              </div>
             </div>
+            <span class="badge ${c.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(c.status)}</span>
           </div>
-          <span class="badge ${c.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(c.status)}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function renderDetail(data, isSyncing = false) {
@@ -928,6 +1016,9 @@
 
       const m = data.master;
       const logs = data.logs || [];
+      const latestLogWithAbv = logs.find(l => parseFloat(l.abv) > 0);
+      const latestAbv = latestLogWithAbv ? latestLogWithAbv.abv : m.latestAbv;
+      const metrics = calcCaskMetrics(m, latestAbv);
 
       document.getElementById("app").innerHTML = `
         ${logged ? `
@@ -943,7 +1034,14 @@
             <span style="font-size:20px; color:var(--primary);">${escapeHtml(m.cask)}</span>
             <span class="badge ${m.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(m.status)}</span>
           </div>
-          <div class="aging-banner">${calcAging(m.fillDate)}</div>
+          <div class="aging-banner">
+            <div>${calcAging(m.fillDate)}</div>
+            ${metrics.estMaturedL > 0 ? `
+              <div class="aging-sub-banner">
+                추정 숙성량: ${metrics.estMaturedL.toFixed(1)} L · Cask strength (약 ${metrics.effectiveAbv > 0 ? metrics.effectiveAbv.toFixed(1) + "%" : "-"}, ${metrics.estBottles.toLocaleString()}병)
+              </div>
+            ` : ""}
+          </div>
 
           ${m.photoUrl ? `<img class="cask-hero-photo" src="${escapeHtml(getThumbUrl(m.photoUrl, 'w1000'))}" alt="오크통 사진" onclick="openZoom('${escapeHtml(m.photoUrl)}')">` : ""}
 
@@ -965,8 +1063,8 @@
             <div class="info-cell"><div class="info-label">제조사</div><div class="info-val">${escapeHtml(m.supplier || "-")}</div></div>
             <div class="info-cell"><div class="info-label">배치 번호</div><div class="info-val">${escapeHtml(m.batch || "-")}</div></div>
             <div class="info-cell"><div class="info-label">충진일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.fillDate))}</div></div>
-            <div class="info-cell"><div class="info-label">초기 도수</div><div class="info-val">${m.initAbv ? escapeHtml(m.initAbv) + " %" : "-"}</div></div>
-            <div class="info-cell"><div class="info-label">초기 중량</div><div class="info-val">${m.initWeight ? escapeHtml(m.initWeight) + " kg" : "-"}</div></div>
+            <div class="info-cell"><div class="info-label">초기 / 최근 도수</div><div class="info-val">${m.initAbv ? escapeHtml(m.initAbv) + " %" : "-"}${latestAbv && latestAbv !== m.initAbv ? ` → <span style="color:var(--primary);">${escapeHtml(latestAbv)} %</span>` : ""}</div></div>
+            <div class="info-cell"><div class="info-label">초기 중량 (추정 주입량)</div><div class="info-val">${m.initWeight ? `${escapeHtml(m.initWeight)} kg (${metrics.initVolL.toFixed(1)} L)` : "-"}</div></div>
             <div class="info-cell" style="grid-column:1/-1;"><div class="info-label">현재 위치</div><div class="info-val">📍 ${escapeHtml(m.location || "-")}</div></div>
           </div>
           ${m.note ? `<div class="info-cell" style="margin-top:10px;"><div class="info-label">비고</div><div class="info-val" style="font-weight:500;">${escapeHtml(m.note)}</div></div>` : ""}
