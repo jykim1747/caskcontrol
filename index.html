@@ -874,12 +874,12 @@
           <div class="yield-box">
             <div class="yield-title">🥃 전체 추정 숙성량</div>
             <div class="yield-main">${Math.round(allYield.totalMaturedL).toLocaleString()} L <span style="font-weight:700; color:#475569;">(약 ${allYield.totalBottles.toLocaleString()}병)</span></div>
-            <div class="yield-sub">Cask strength (약 ${allYield.avgAbv > 0 ? allYield.avgAbv.toFixed(1) + "%" : "-"}, ${allYield.totalBottles.toLocaleString()}병)</div>
+            <div class="yield-sub">Cask strength (약 ${allYield.avgAbv > 0 ? allYield.avgAbv.toFixed(1) + "%" : "-"})</div>
           </div>
           <div class="yield-box mature ${is3YActive ? "active" : ""}" onclick="toggleDashFilter('age', '3y', '숙성기간: 3년 이상')">
             <div class="yield-title">⭐ 3년 이상 추정 숙성량 (${mature3YCasks.length}통)</div>
             <div class="yield-main">${Math.round(mature3YYield.totalMaturedL).toLocaleString()} L <span style="font-weight:700; color:#92400e;">(약 ${mature3YYield.totalBottles.toLocaleString()}병)</span></div>
-            <div class="yield-sub">Cask strength (약 ${mature3YYield.avgAbv > 0 ? mature3YYield.avgAbv.toFixed(1) + "%" : "-"}, ${mature3YYield.totalBottles.toLocaleString()}병)</div>
+            <div class="yield-sub">Cask strength (약 ${mature3YYield.avgAbv > 0 ? mature3YYield.avgAbv.toFixed(1) + "%" : "-"})</div>
           </div>
         </div>
         <div class="yield-note">※ 흡습 4% 및 월 증발 0.67% 반영, 최종도수 및 700ml 병 기준</div>
