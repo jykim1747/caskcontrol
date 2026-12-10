@@ -107,12 +107,66 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    /* 대시보드 KPI 및 현황 요약 */
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
     .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
-    .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); }
-    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .search-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .dash-card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px; margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .dash-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 10px;
+    }
+    .dash-sec-title {
+      font-size: 11.5px; font-weight: 700; color: var(--muted);
+      margin: 10px 0 6px 0;
+    }
+    .dash-sec-title:first-of-type { margin-top: 0; }
+    .age-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .age-box {
+      background: #f8fafc; border: 1.5px solid var(--border);
+      border-radius: 9px; padding: 8px 4px; text-align: center;
+      cursor: pointer; transition: 0.12s;
+    }
+    .age-box.mature {
+      background: #fffbeb; border-color: #fcd34d;
+    }
+    .age-box.active {
+      border-color: var(--primary); background: var(--primary-light);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .age-num { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .age-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+    .age-box.mature .age-lbl { color: #92400e; }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dash-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      background: #f8fafc; border: 1.5px solid var(--border); color: var(--text);
+      cursor: pointer; transition: 0.12s;
+    }
+    .dash-chip b { color: var(--primary); }
+    .dash-chip.active {
+      background: var(--primary); border-color: var(--primary); color: #fff;
+    }
+    .dash-chip.active b { color: #fef3c7; }
+
+    .active-filter-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--primary-light); color: var(--primary);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
     input, select, textarea {
       width: 100%; padding: 10px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff;
@@ -249,7 +303,7 @@
       </div>
       <div class="form-group">
         <label>비밀번호</label>
-        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다" onkeyup="if(event.key==='Enter') doLogin()">
+        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다." onkeyup="if(event.key==='Enter') doLogin()">
       </div>
       <button id="loginSubmitBtn" class="btn btn-primary btn-full" onclick="doLogin()">로그인</button>
       <button class="btn btn-outline btn-full" onclick="closeModal('loginModal')">취소</button>
@@ -304,6 +358,7 @@
 
     let allCasks = [];
     let currentDetail = null;
+    let dashFilter = null;
 
     function getAuth() {
       try {
@@ -448,11 +503,13 @@
 
     function doLogout() {
       sessionStorage.removeItem("cask_user_auth");
+      dashFilter = null;
       init();
     }
 
     function handleLogoClick() {
       if (!isLoggedIn()) return;
+      dashFilter = null;
       goList();
     }
 
@@ -476,7 +533,6 @@
       const caskId = params.get("cask");
       const auth = getAuth();
 
-      // 1. 상세 화면 (?cask=번호)
       if (caskId) {
         const detailCacheKey = `cask_cache_detail_${caskId}`;
         const cachedDetail = readCache(detailCacheKey);
@@ -491,7 +547,6 @@
           currentDetail = cachedDetail;
           renderDetail(cachedDetail, true);
         } else if (fallbackMaster) {
-          // 상세 캐시가 없더라도 목록 캐시에서 기본 정보를 먼저 즉시 표시
           renderDetail({ mode: "detail", found: true, cask: caskId, master: fallbackMaster, logs: [] }, true);
         } else {
           document.getElementById("app").innerHTML = `<div class="loading">오크통 정보를 불러오는 중...</div>`;
@@ -515,13 +570,11 @@
         return;
       }
 
-      // 2. 비로그인 기본 접속
       if (!auth) {
         renderPublicLanding();
         return;
       }
 
-      // 3. 로그인된 전체 목록 화면
       const listCacheKey = "cask_cache_list";
       const cachedList = readCache(listCacheKey);
 
@@ -580,16 +633,44 @@
       return `${match[1]}-${match[2]}-${match[3]} (${days[d.getDay()]})`;
     }
 
-    function calcAging(fillDateStr) {
-      if (!fillDateStr) return "충진일 미입력";
+    function getAgingDays(fillDateStr) {
+      if (!fillDateStr) return null;
       const start = new Date(fillDateStr);
-      if (isNaN(start)) return "";
-      const now = new Date();
-      const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+      if (isNaN(start)) return null;
+      return Math.floor((new Date() - start) / (1000 * 60 * 60 * 24));
+    }
+
+    function calcAging(fillDateStr) {
+      const diffDays = getAgingDays(fillDateStr);
+      if (diffDays === null) return "충진일 미입력";
       if (diffDays < 0) return `충진 예정 (${Math.abs(diffDays)}일 후)`;
       const years = Math.floor(diffDays / 365);
       const months = Math.floor((diffDays % 365) / 30);
       return `숙성 경과: ${years > 0 ? years + "년 " : ""}${months}개월 (총 ${diffDays}일)`;
+    }
+
+    function getAgeBucket(fillDateStr) {
+      const days = getAgingDays(fillDateStr);
+      if (days === null || days < 0) return "none";
+      if (days >= 1095) return "3y";
+      if (days >= 730) return "2y";
+      if (days >= 365) return "1y";
+      return "0y";
+    }
+
+    function getBaseCaskType(typeStr) {
+      if (!typeStr) return "미지정";
+      return String(typeStr).split("(")[0].trim() || "미지정";
+    }
+
+    function getCapCategory(capStr) {
+      const n = parseFloat(capStr);
+      if (isNaN(n) || n <= 0) return { key: "none", label: "용량 미지정" };
+      const intVal = Math.floor(n);
+      if (intVal === 120) return { key: "120", label: "120L Quarter Cask" };
+      if (intVal === 200) return { key: "200", label: "200L Barrel" };
+      if (intVal === 250) return { key: "250", label: "250L Hogshead" };
+      return { key: String(intVal), label: `${intVal}L` };
     }
 
     function formatLegalCapacity(capStr) {
@@ -598,20 +679,134 @@
       return n >= 10 ? `${Math.floor(n)} L` : `${n} L`;
     }
 
+    function toggleDashFilter(kind, value, label) {
+      if (dashFilter && dashFilter.kind === kind && dashFilter.value === value) {
+        dashFilter = null;
+      } else {
+        dashFilter = { kind, value, label };
+      }
+      renderList(false);
+    }
+
+    function clearDashFilter() {
+      dashFilter = null;
+      renderList(false);
+    }
+
     function renderList(isSyncing = false) {
       const prevSearch = document.getElementById("searchInput") ? document.getElementById("searchInput").value : "";
       const prevStatus = document.getElementById("statusFilter") ? document.getElementById("statusFilter").value : "";
-      const agingCount = allCasks.filter(c => c.status === "숙성 중").length;
+
+      const agingCasks = allCasks.filter(c => c.status === "숙성 중");
+      const totalAgingVolume = agingCasks.reduce((sum, c) => sum + (parseFloat(c.capacity) || 0), 0);
+
+      const ageCounts = { "3y": 0, "2y": 0, "1y": 0, "0y": 0 };
+      agingCasks.forEach(c => {
+        const b = getAgeBucket(c.fillDate);
+        if (ageCounts[b] !== undefined) ageCounts[b]++;
+      });
+
+      const typeMap = new Map();
+      agingCasks.forEach(c => {
+        const base = getBaseCaskType(c.type);
+        const normKey = base.toLowerCase();
+        if (!typeMap.has(normKey)) {
+          typeMap.set(normKey, { key: normKey, label: base, count: 0 });
+        }
+        typeMap.get(normKey).count++;
+      });
+      const typeList = Array.from(typeMap.values()).sort((a, b) => b.count - a.count);
+
+      const capMap = new Map();
+      agingCasks.forEach(c => {
+        const info = getCapCategory(c.capacity);
+        if (!capMap.has(info.key)) {
+          capMap.set(info.key, { key: info.key, label: info.label, count: 0 });
+        }
+        capMap.get(info.key).count++;
+      });
+      const capList = Array.from(capMap.values()).sort((a, b) => Number(a.key) - Number(b.key));
+
+      const ageItems = [
+        { val: "3y", label: "3년 이상", count: ageCounts["3y"], mature: true },
+        { val: "2y", label: "2~3년", count: ageCounts["2y"], mature: false },
+        { val: "1y", label: "1~2년", count: ageCounts["1y"], mature: false },
+        { val: "0y", label: "1년 미만", count: ageCounts["0y"], mature: false }
+      ];
 
       document.getElementById("app").innerHTML = `
         <div class="sync-bar">
           <span>${isSyncing ? "⏳ 최신 데이터 동기화 중..." : "✅ 최신 상태"}</span>
           <span style="cursor:pointer; font-weight:700; color:var(--primary);" onclick="init(false, true)">🔄 새로고침</span>
         </div>
+
         <div class="stats">
-          <div class="stat-box"><div class="stat-num">${allCasks.length}</div><div class="stat-label">전체 오크통</div></div>
-          <div class="stat-box"><div class="stat-num">${agingCount}</div><div class="stat-label">현재 숙성 중</div></div>
+          <div class="stat-box">
+            <div class="stat-num">${allCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
+            <div class="stat-label">전체 등록 오크통</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">${agingCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
+            <div class="stat-label">현재 숙성 중 ${totalAgingVolume > 0 ? `(${Math.floor(totalAgingVolume).toLocaleString()} L)` : ""}</div>
+          </div>
         </div>
+
+        <div class="dash-card" id="dashboardArea">
+          <div class="dash-header">
+            <span>📊 숙성 현황 한눈에 보기 (숙성 중 기준)</span>
+            <span style="font-size:11px; color:var(--muted); font-weight:600;">항목 터치 시 필터링</span>
+          </div>
+
+          <div class="dash-sec-title">⏳ 숙성 경과 기간별</div>
+          <div class="age-grid">
+            ${ageItems.map(item => {
+              const isActive = dashFilter && dashFilter.kind === "age" && dashFilter.value === item.val;
+              return `
+                <div class="age-box ${item.mature ? "mature" : ""} ${isActive ? "active" : ""}"
+                     data-kind="age" data-val="${item.val}" data-label="숙성기간: ${item.label}">
+                  <div class="age-num">${item.count}<span style="font-size:11px;">통</span></div>
+                  <div class="age-lbl">${item.label}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="dash-sec-title">🛢 캐스크 타입별</div>
+          <div class="chip-wrap">
+            ${typeList.map(t => {
+              const isActive = dashFilter && dashFilter.kind === "type" && dashFilter.value === t.key;
+              return `
+                <div class="dash-chip ${isActive ? "active" : ""}"
+                     data-kind="type" data-val="${escapeHtml(t.key)}" data-label="타입: ${escapeHtml(t.label)}">
+                  <span>${escapeHtml(t.label)}</span>
+                  <b>${t.count}통</b>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="dash-sec-title">📏 규격·용량별</div>
+          <div class="chip-wrap">
+            ${capList.map(cp => {
+              const isActive = dashFilter && dashFilter.kind === "cap" && dashFilter.value === cp.key;
+              return `
+                <div class="dash-chip ${isActive ? "active" : ""}"
+                     data-kind="cap" data-val="${escapeHtml(cp.key)}" data-label="규격: ${escapeHtml(cp.label)}">
+                  <span>${escapeHtml(cp.label)}</span>
+                  <b>${cp.count}통</b>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        ${dashFilter ? `
+          <div class="active-filter-bar">
+            <span>🔍 대시보드 필터: ${escapeHtml(dashFilter.label)}</span>
+            <span style="cursor:pointer; text-decoration:underline;" onclick="clearDashFilter()">필터 해제 ✕</span>
+          </div>
+        ` : ""}
+
         <div class="search-bar">
           <input type="text" id="searchInput" value="${escapeHtml(prevSearch)}" placeholder="번호, 법정표기, 종류, 위치 검색..." oninput="filterList()">
           <select id="statusFilter" onchange="filterList()">
@@ -625,6 +820,16 @@
         <button class="btn btn-primary btn-full" style="margin-bottom:14px;" onclick="openNewCaskModal()">+ 신규 오크통 등록</button>
         <div id="caskListArea"></div>
       `;
+
+      const dashArea = document.getElementById("dashboardArea");
+      if (dashArea) {
+        dashArea.onclick = (e) => {
+          const target = e.target.closest("[data-kind]");
+          if (!target) return;
+          toggleDashFilter(target.dataset.kind, target.dataset.val, target.dataset.label);
+        };
+      }
+
       filterList();
     }
 
@@ -632,14 +837,28 @@
       const q = (document.getElementById("searchInput").value || "").toLowerCase();
       const st = document.getElementById("statusFilter").value;
       const filtered = allCasks.filter(c => {
-        const matchText = [c.cask, c.legalLabel, c.type, c.supplier, c.location, c.batch].join(" ").toLowerCase().includes(q);
+        const matchText = [c.cask, c.legalLabel, c.type, c.supplier, c.location, c.batch, c.note].join(" ").toLowerCase().includes(q);
         const matchStatus = !st || c.status === st;
-        return matchText && matchStatus;
+
+        let matchDash = true;
+        if (dashFilter) {
+          if (c.status !== "숙성 중") {
+            matchDash = false;
+          } else if (dashFilter.kind === "age") {
+            matchDash = getAgeBucket(c.fillDate) === dashFilter.value;
+          } else if (dashFilter.kind === "type") {
+            matchDash = getBaseCaskType(c.type).toLowerCase() === dashFilter.value;
+          } else if (dashFilter.kind === "cap") {
+            matchDash = getCapCategory(c.capacity).key === dashFilter.value;
+          }
+        }
+
+        return matchText && matchStatus && matchDash;
       });
 
       const area = document.getElementById("caskListArea");
       if (filtered.length === 0) {
-        area.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">표시할 오크통이 없습니다.</div>`;
+        area.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">조건에 맞는 오크통이 없습니다.</div>`;
         return;
       }
 
@@ -647,7 +866,7 @@
         <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
           <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
             ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
-          <div style="min-width:0;">
+            <div style="min-width:0;">
               <div class="cask-id">${escapeHtml(c.cask)}</div>
               ${c.type ? `<div style="font-size:13px; font-weight:600; color:var(--muted); margin-top:1px;">${escapeHtml(c.type)}</div>` : ""}
               ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
