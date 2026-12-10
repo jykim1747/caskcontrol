@@ -647,8 +647,9 @@
         <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
           <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
             ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
-            <div style="min-width:0;">
-              <div class="cask-id">${escapeHtml(c.cask)} <span style="font-weight:500; font-size:13px; color:var(--muted);">${escapeHtml(c.type)}</span></div>
+          <div style="min-width:0;">
+              <div class="cask-id">${escapeHtml(c.cask)}</div>
+              ${c.type ? `<div style="font-size:13px; font-weight:600; color:var(--muted); margin-top:1px;">${escapeHtml(c.type)}</div>` : ""}
               ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
               <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(formatDateWithDay(c.fillDate))} · ${escapeHtml(c.initAbv || "-")}%</div>
             </div>
