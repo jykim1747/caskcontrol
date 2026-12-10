@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>오크통 숙성 관리 시스템</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://drive.google.com">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
   <link rel="shortcut icon" type="image/png" href="./icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="./icon.png">
@@ -314,7 +317,6 @@
       return !!(a && a.name && a.pin);
     }
 
-    // 브라우저 로컬 캐시 헬퍼 (0초 즉시 로딩용)
     function readCache(key) {
       try {
         return JSON.parse(localStorage.getItem(key) || "null");
@@ -328,7 +330,6 @@
       } catch (e) {}
     }
 
-    // 구글 드라이브 이미지 사이즈 동적 변환 (목록용 w200, 상세용 w1000)
     function getThumbUrl(url, size = "w200") {
       if (!url) return "";
       if (url.includes("drive.google.com/thumbnail")) {
@@ -479,19 +480,25 @@
       if (caskId) {
         const detailCacheKey = `cask_cache_detail_${caskId}`;
         const cachedDetail = readCache(detailCacheKey);
+        const cachedList = readCache("cask_cache_list");
+        const fallbackMaster = !cachedDetail && Array.isArray(cachedList)
+          ? cachedList.find(m => String(m.cask).trim() === caskId)
+          : null;
 
         if (justLoggedIn && auth) {
           renderWelcomeLoading(auth);
         } else if (cachedDetail) {
-          // 캐시가 있으면 0초 만에 즉시 표시 후 백그라운드 동기화
           currentDetail = cachedDetail;
           renderDetail(cachedDetail, true);
+        } else if (fallbackMaster) {
+          // 상세 캐시가 없더라도 목록 캐시에서 기본 정보를 먼저 즉시 표시
+          renderDetail({ mode: "detail", found: true, cask: caskId, master: fallbackMaster, logs: [] }, true);
         } else {
           document.getElementById("app").innerHTML = `<div class="loading">오크통 정보를 불러오는 중...</div>`;
         }
 
         try {
-          const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 500)) : Promise.resolve();
+          const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 400)) : Promise.resolve();
           const [res] = await Promise.all([
             fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`),
             minDelay
@@ -501,7 +508,7 @@
           currentDetail = data;
           renderDetail(data, false);
         } catch (err) {
-          if (!cachedDetail) {
+          if (!cachedDetail && !fallbackMaster) {
             document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다.</div>`;
           }
         }
@@ -521,7 +528,6 @@
       if (justLoggedIn) {
         renderWelcomeLoading(auth);
       } else if (cachedList && !forceRefresh) {
-        // 캐시된 목록이 있으면 즉시 화면 표시 후 뒤에서 최신 JSON 동기화
         allCasks = cachedList;
         renderList(true);
       } else {
@@ -529,7 +535,7 @@
       }
 
       try {
-        const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 500)) : Promise.resolve();
+        const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 400)) : Promise.resolve();
         const [res] = await Promise.all([
           fetch(`${SCRIPT_URL}?name=${encodeURIComponent(auth.name)}&pin=${encodeURIComponent(auth.pin)}`),
           minDelay
@@ -755,7 +761,7 @@
 
         <div class="card">
           <div class="card-title">📋 작업 및 측정 이력 (${logs.length}건)</div>
-          ${logs.length === 0 ? `<div style="color:var(--muted); font-size:14px;">아직 기록된 이력이 없습니다.</div>` :
+          ${logs.length === 0 ? `<div style="color:var(--muted); font-size:14px;">${isSyncing ? "이력을 불러오는 중..." : "아직 기록된 이력이 없습니다."}</div>` :
             logs.map(l => `
               <div class="log-item">
                 <div class="log-head">
