@@ -76,17 +76,17 @@
     .badge-log { background: #dbeafe; color: #1e40af; }
     .badge-legal { background: #dcfce7; color: #166534; }
 
+    .sync-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: var(--muted); margin-bottom: 10px; padding: 0 2px;
+    }
+
     /* 환영 로딩 화면 */
     .welcome-card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 48px 20px; text-align: center;
       box-shadow: 0 4px 16px rgba(120, 53, 15, 0.06);
-      animation: fadeIn 0.25s ease-out;
-    }
-    .welcome-role {
-      display: inline-block; padding: 4px 12px; border-radius: 99px;
-      background: var(--primary-light); color: var(--primary);
-      font-size: 13px; font-weight: 800; margin-bottom: 12px;
+      animation: fadeIn 0.2s ease-out;
     }
     .welcome-title {
       font-size: 20px; font-weight: 800; color: var(--text);
@@ -130,7 +130,7 @@
     .cask-id { font-size: 16px; font-weight: 800; color: var(--primary); }
     .cask-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-    /* 상세 대표 사진 & 이력 썸네일 */
+    /* 상세 1:1 정사각형 대표 사진 & 이력 썸네일 */
     .cask-hero-photo {
       width: 100%; max-width: 320px; aspect-ratio: 1 / 1;
       object-fit: cover; border-radius: 12px; border: 1px solid var(--border);
@@ -246,7 +246,7 @@
       </div>
       <div class="form-group">
         <label>비밀번호</label>
-        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰번호 입니다" onkeyup="if(event.key==='Enter') doLogin()">
+        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다" onkeyup="if(event.key==='Enter') doLogin()">
       </div>
       <button id="loginSubmitBtn" class="btn btn-primary btn-full" onclick="doLogin()">로그인</button>
       <button class="btn btn-outline btn-full" onclick="closeModal('loginModal')">취소</button>
@@ -314,6 +314,29 @@
       return !!(a && a.name && a.pin);
     }
 
+    // 브라우저 로컬 캐시 헬퍼 (0초 즉시 로딩용)
+    function readCache(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "null");
+      } catch (e) {
+        return null;
+      }
+    }
+    function writeCache(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    // 구글 드라이브 이미지 사이즈 동적 변환 (목록용 w200, 상세용 w1000)
+    function getThumbUrl(url, size = "w200") {
+      if (!url) return "";
+      if (url.includes("drive.google.com/thumbnail")) {
+        return url.replace(/sz=w\d+/, "sz=" + size);
+      }
+      return url;
+    }
+
     function escapeHtml(str) {
       return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
@@ -323,7 +346,7 @@
 
     function openZoom(url) {
       if (!url) return;
-      document.getElementById("zoomImg").src = url;
+      document.getElementById("zoomImg").src = getThumbUrl(url, "w1000");
       openModal("zoomModal");
     }
 
@@ -367,7 +390,6 @@
     }
 
     function renderWelcomeLoading(auth) {
-      const roleBadge = auth.role ? `<div class="welcome-role">${escapeHtml(auth.role)}</div>` : "";
       const roleHtml = auth.role ? `${escapeHtml(auth.role)} ` : "";
       const titleHtml = auth.title ? ` ${escapeHtml(auth.title)}` : "";
       const fullGreeting = `${roleHtml}<span>${escapeHtml(auth.name)}</span>${titleHtml} 님 환영합니다`;
@@ -375,7 +397,6 @@
       document.getElementById("app").innerHTML = `
         <div class="welcome-card">
           <div style="font-size:42px; margin-bottom:10px;">🥃</div>
-          ${roleBadge}
           <h2 class="welcome-title">${fullGreeting}</h2>
           <p class="welcome-sub">오크통 숙성 관리 데이터를 불러오는 중입니다...</p>
           <div class="spinner"></div>
@@ -448,41 +469,67 @@
 
     window.onpopstate = () => init();
 
-    async function init(justLoggedIn = false) {
+    async function init(justLoggedIn = false, forceRefresh = false) {
       renderHeader();
       const params = new URLSearchParams(window.location.search);
       const caskId = params.get("cask");
       const auth = getAuth();
 
+      // 1. 상세 화면 (?cask=번호)
       if (caskId) {
+        const detailCacheKey = `cask_cache_detail_${caskId}`;
+        const cachedDetail = readCache(detailCacheKey);
+
         if (justLoggedIn && auth) {
           renderWelcomeLoading(auth);
+        } else if (cachedDetail) {
+          // 캐시가 있으면 0초 만에 즉시 표시 후 백그라운드 동기화
+          currentDetail = cachedDetail;
+          renderDetail(cachedDetail, true);
         } else {
           document.getElementById("app").innerHTML = `<div class="loading">오크통 정보를 불러오는 중...</div>`;
         }
+
         try {
-          const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 1100)) : Promise.resolve();
+          const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 500)) : Promise.resolve();
           const [res] = await Promise.all([
             fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`),
             minDelay
           ]);
           const data = await res.json();
+          writeCache(detailCacheKey, data);
           currentDetail = data;
-          renderDetail(data);
+          renderDetail(data, false);
         } catch (err) {
-          document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다.</div>`;
+          if (!cachedDetail) {
+            document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다.</div>`;
+          }
         }
         return;
       }
 
+      // 2. 비로그인 기본 접속
       if (!auth) {
         renderPublicLanding();
         return;
       }
 
-      renderWelcomeLoading(auth);
+      // 3. 로그인된 전체 목록 화면
+      const listCacheKey = "cask_cache_list";
+      const cachedList = readCache(listCacheKey);
+
+      if (justLoggedIn) {
+        renderWelcomeLoading(auth);
+      } else if (cachedList && !forceRefresh) {
+        // 캐시된 목록이 있으면 즉시 화면 표시 후 뒤에서 최신 JSON 동기화
+        allCasks = cachedList;
+        renderList(true);
+      } else {
+        renderWelcomeLoading(auth);
+      }
+
       try {
-        const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 1100)) : Promise.resolve();
+        const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 500)) : Promise.resolve();
         const [res] = await Promise.all([
           fetch(`${SCRIPT_URL}?name=${encodeURIComponent(auth.name)}&pin=${encodeURIComponent(auth.pin)}`),
           minDelay
@@ -495,9 +542,12 @@
           return;
         }
         allCasks = data.list || [];
-        renderList();
+        writeCache(listCacheKey, allCasks);
+        renderList(false);
       } catch (err) {
-        document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다. SCRIPT_URL과 배포 상태를 확인해 주세요.</div>`;
+        if (!cachedList) {
+          document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다. SCRIPT_URL과 배포 상태를 확인해 주세요.</div>`;
+        }
       }
     }
 
@@ -542,21 +592,28 @@
       return n >= 10 ? `${Math.floor(n)} L` : `${n} L`;
     }
 
-    function renderList() {
+    function renderList(isSyncing = false) {
+      const prevSearch = document.getElementById("searchInput") ? document.getElementById("searchInput").value : "";
+      const prevStatus = document.getElementById("statusFilter") ? document.getElementById("statusFilter").value : "";
       const agingCount = allCasks.filter(c => c.status === "숙성 중").length;
+
       document.getElementById("app").innerHTML = `
+        <div class="sync-bar">
+          <span>${isSyncing ? "⏳ 최신 데이터 동기화 중..." : "✅ 최신 상태"}</span>
+          <span style="cursor:pointer; font-weight:700; color:var(--primary);" onclick="init(false, true)">🔄 새로고침</span>
+        </div>
         <div class="stats">
           <div class="stat-box"><div class="stat-num">${allCasks.length}</div><div class="stat-label">전체 오크통</div></div>
           <div class="stat-box"><div class="stat-num">${agingCount}</div><div class="stat-label">현재 숙성 중</div></div>
         </div>
         <div class="search-bar">
-          <input type="text" id="searchInput" placeholder="번호, 법정표기, 종류, 위치 검색..." oninput="filterList()">
+          <input type="text" id="searchInput" value="${escapeHtml(prevSearch)}" placeholder="번호, 법정표기, 종류, 위치 검색..." oninput="filterList()">
           <select id="statusFilter" onchange="filterList()">
-            <option value="">전체 상태</option>
-            <option value="숙성 중">숙성 중</option>
-            <option value="병입 완료">병입 완료</option>
-            <option value="이동">이동</option>
-            <option value="기타">기타</option>
+            <option value="" ${prevStatus === "" ? "selected" : ""}>전체 상태</option>
+            <option value="숙성 중" ${prevStatus === "숙성 중" ? "selected" : ""}>숙성 중</option>
+            <option value="병입 완료" ${prevStatus === "병입 완료" ? "selected" : ""}>병입 완료</option>
+            <option value="이동" ${prevStatus === "이동" ? "selected" : ""}>이동</option>
+            <option value="기타" ${prevStatus === "기타" ? "selected" : ""}>기타</option>
           </select>
         </div>
         <button class="btn btn-primary btn-full" style="margin-bottom:14px;" onclick="openNewCaskModal()">+ 신규 오크통 등록</button>
@@ -583,7 +640,7 @@
       area.innerHTML = filtered.map(c => `
         <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
           <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
-            ${c.photoUrl ? `<img class="cask-thumb" src="${escapeHtml(c.photoUrl)}" alt="사진">` : ""}
+            ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
             <div style="min-width:0;">
               <div class="cask-id">${escapeHtml(c.cask)} <span style="font-weight:500; font-size:13px; color:var(--muted);">${escapeHtml(c.type)}</span></div>
               ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
@@ -595,7 +652,7 @@
       `).join("");
     }
 
-    function renderDetail(data) {
+    function renderDetail(data, isSyncing = false) {
       const logged = isLoggedIn();
       const auth = getAuth();
 
@@ -618,8 +675,9 @@
 
       document.getElementById("app").innerHTML = `
         ${logged ? `
-        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <button class="btn btn-outline btn-sm" onclick="goList()">← 전체 목록</button>
+          <span style="font-size:11px; color:var(--muted);">${isSyncing ? "⏳ 동기화 중..." : ""}</span>
           <button class="btn btn-primary btn-sm" onclick="showQr()">🏷 법정표기 QR라벨</button>
         </div>
         ` : ""}
@@ -631,7 +689,7 @@
           </div>
           <div class="aging-banner">${calcAging(m.fillDate)}</div>
 
-          ${m.photoUrl ? `<img class="cask-hero-photo" src="${escapeHtml(m.photoUrl)}" alt="오크통 사진" onclick="openZoom('${escapeHtml(m.photoUrl)}')">` : ""}
+          ${m.photoUrl ? `<img class="cask-hero-photo" src="${escapeHtml(getThumbUrl(m.photoUrl, 'w1000'))}" alt="오크통 사진" onclick="openZoom('${escapeHtml(m.photoUrl)}')">` : ""}
 
           <div class="legal-box">
             <div class="legal-header">
@@ -709,7 +767,7 @@
                   ${l.weight ? `중량: <b>${escapeHtml(l.weight)}kg</b> &nbsp;` : ""}
                   ${l.newLocation ? `이동위치: <b>${escapeHtml(l.newLocation)}</b>` : ""}
                   ${l.memo ? `<div style="margin-top:4px; color:#334155;">${escapeHtml(l.memo)}</div>` : ""}
-                  ${l.photoUrl ? `<img class="log-photo" src="${escapeHtml(l.photoUrl)}" alt="이력 사진" onclick="openZoom('${escapeHtml(l.photoUrl)}')">` : ""}
+                  ${l.photoUrl ? `<img class="log-photo" loading="lazy" src="${escapeHtml(getThumbUrl(l.photoUrl, 'w400'))}" alt="이력 사진" onclick="openZoom('${escapeHtml(l.photoUrl)}')">` : ""}
                 </div>
               </div>
             `).join("")
@@ -745,7 +803,7 @@
       const prefix = isEdit ? "edit_" : "new_";
       const existingPreview = m.photoUrl
         ? `<div class="photo-preview-box">
-             <img src="${escapeHtml(m.photoUrl)}" alt="현재 사진">
+             <img src="${escapeHtml(getThumbUrl(m.photoUrl, 'w200'))}" alt="현재 사진">
              <button type="button" class="btn btn-danger btn-sm" onclick="removeExistingMasterPhoto('${prefix}')">사진 삭제</button>
            </div>`
         : "";
@@ -843,6 +901,8 @@
         const res = await postData(payload);
         alert(res.message);
         if (res.success) {
+          localStorage.removeItem("cask_cache_list");
+          localStorage.removeItem(`cask_cache_detail_${cask}`);
           closeModal("newCaskModal");
           goDetail(cask);
         }
@@ -888,7 +948,11 @@
 
         const res = await postData(payload);
         alert(res.message);
-        if (res.success) init();
+        if (res.success) {
+          localStorage.removeItem("cask_cache_list");
+          localStorage.removeItem(`cask_cache_detail_${cask}`);
+          init();
+        }
       } catch (err) {
         alert("저장 중 오류가 발생했습니다.");
       } finally {
