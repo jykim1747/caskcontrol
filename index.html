@@ -157,7 +157,14 @@
   </style>
 </head>
 <body>
-
+<!-- 환영 로딩 화면 -->
+<div id="welcomeLoader" class="login-wrap hidden">
+  <div class="login-card" style="text-align:center; padding:36px 22px;">
+    <div style="font-size:42px; margin-bottom:10px;">🥃</div>
+    <h2 id="welcomeTitle" style="margin:0 0 8px; font-size:18px; color:var(--oak-dark); line-height:1.4;">환영합니다!</h2>
+    <p id="welcomeSub" style="margin:0; font-size:13px; color:var(--text-sub);">숙성고 데이터를 불러오는 중입니다...</p>
+  </div>
+</div>
 <!-- 1. 로그인 화면 (Users: 이름 | 비밀번호 | 역할 | 호칭 | 사용여부) -->
 <div id="loginView" class="login-wrap">
   <div class="login-card">
@@ -453,7 +460,7 @@
     });
   });
 
-  async function handleLogin() {
+async function handleLogin() {
     const name = document.getElementById('loginName').value.trim();
     const pw = document.getElementById('loginPw').value.trim();
     const errEl = document.getElementById('loginErr');
@@ -469,12 +476,13 @@
     }
 
     errEl.style.color = '#6b7280';
-    errEl.textContent = '로그인 확인 중...';
+    errEl.textContent = '확인 중...';
 
     try {
       const res = await fetch(`${API_URL}?action=login&name=${encodeURIComponent(name)}&pw=${encodeURIComponent(pw)}`);
       const json = await res.json();
       if (json.status === 'ok') {
+        errEl.textContent = '';
         STATE.user = json.user;
         localStorage.setItem('cask_app_user_v2', JSON.stringify(json.user));
         enterApp();
@@ -491,15 +499,32 @@
   function handleLogout() {
     localStorage.removeItem('cask_app_user_v2');
     STATE.user = null;
+    document.getElementById('loginErr').textContent = '';
+    document.getElementById('loginPw').value = '';
     document.getElementById('appView').classList.add('hidden');
+    document.getElementById('welcomeLoader').classList.add('hidden');
     document.getElementById('loginView').classList.remove('hidden');
   }
 
-  function enterApp() {
+  async function enterApp() {
+    const displayUser = STATE.user.badgeLabel || STATE.user.name;
     document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('userBadge').textContent = `👤 ${displayUser} 님`;
+
+    // 환영 로딩 화면 표시
+    document.getElementById('welcomeTitle').textContent = `${displayUser}님, 환영합니다!`;
+    document.getElementById('welcomeSub').textContent = '숙성고 데이터를 불러오는 중입니다...';
+    document.getElementById('welcomeLoader').classList.remove('hidden');
+
+    // 데이터 로딩 + 최소 1.2초 환영 화면 유지 후 대시보드 전환
+    await Promise.all([
+      loadData(false),
+      new Promise(resolve => setTimeout(resolve, 1200))
+    ]);
+
+    document.getElementById('welcomeLoader').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
-    document.getElementById('userBadge').textContent = `👤 ${STATE.user.badgeLabel || STATE.user.name} 님`;
-    loadData(false);
   }
 
   /* ==================== 2. 데이터 로딩 ==================== */
@@ -533,16 +558,6 @@
       }
     } catch (err) {
       statusEl.textContent = '⚠️ 연결 확인 필요';
-    }
-  }
-
-  function applyPayload(json) {
-    STATE.master = json.master || [];
-    STATE.log = json.log || [];
-    STATE.gc = json.gc || [];
-    renderDashboard();
-    if (STATE.selectedCaskId) {
-      renderDetail(STATE.selectedCaskId);
     }
   }
 
