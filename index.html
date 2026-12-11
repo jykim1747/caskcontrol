@@ -512,12 +512,10 @@ async function handleLogin() {
     document.getElementById('appView').classList.add('hidden');
     document.getElementById('userBadge').textContent = `👤 ${displayUser} 님`;
 
-    // 환영 로딩 화면 표시
     document.getElementById('welcomeTitle').textContent = `${displayUser}님, 환영합니다!`;
     document.getElementById('welcomeSub').textContent = '숙성고 데이터를 불러오는 중입니다...';
     document.getElementById('welcomeLoader').classList.remove('hidden');
 
-    // 데이터 로딩 + 최소 1.2초 환영 화면 유지 후 대시보드 전환
     await Promise.all([
       loadData(false),
       new Promise(resolve => setTimeout(resolve, 1200))
@@ -558,6 +556,16 @@ async function handleLogin() {
       }
     } catch (err) {
       statusEl.textContent = '⚠️ 연결 확인 필요';
+    }
+  }
+
+  function applyPayload(json) {
+    STATE.master = json.master || [];
+    STATE.log = json.log || [];
+    STATE.gc = json.gc || [];
+    renderDashboard();
+    if (STATE.selectedCaskId) {
+      renderDetail(STATE.selectedCaskId);
     }
   }
 
