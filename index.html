@@ -1,1364 +1,1619 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
-  <title>오크통 숙성 관리 시스템</title>
-  <link rel="preconnect" href="https://script.google.com">
-  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link rel="preconnect" href="https://drive.google.com">
-  <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
-  <link rel="shortcut icon" type="image/png" href="./icon.png">
-  <link rel="apple-touch-icon" sizes="512x512" href="./icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="오크통 관리">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오크통 관리 시스템</title>
   <style>
     :root {
-      --primary: #78350f;
-      --primary-light: #fef3c7;
-      --accent: #b45309;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #1e293b;
-      --muted: #64748b;
+      --bg: #f6f4f0; --card: #ffffff; --oak-dark: #3e220f; --oak-main: #7c3f16;
+      --amber-soft: #fff8eb; --amber-border: #f3d08a; --text-main: #1f2937;
+      --text-sub: #6b7280; --border: #e5e7eb; --green-bg: #ecfdf5; --green-text: #047857;
     }
-    * { box-sizing: border-box; }
-    a[x-apple-data-detectors], a[href^="tel"] {
-      color: inherit !important; text-decoration: none !important;
-      font-size: inherit !important; font-weight: inherit !important;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text);
       margin: 0;
-      padding: calc(env(safe-area-inset-top, 0px) + 18px) 12px calc(env(safe-area-inset-bottom, 0px) + 24px) 12px;
-      line-height: 1.5;
-      word-break: keep-all; overflow-wrap: anywhere;
-      -webkit-text-size-adjust: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.45;
     }
-    @media (max-width: 420px) {
-      body {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-    }
-    .container { max-width: 720px; margin: 0 auto; }
-    header {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      margin-bottom: 14px; padding-top: 4px; padding-bottom: 12px; border-bottom: 2px solid var(--border);
-    }
-    .logo {
-      font-size: 18px; font-weight: 800; color: var(--primary);
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    #headerBtns {
-      display: flex; align-items: center; justify-content: flex-end;
-      gap: 6px; flex-wrap: wrap;
-    }
-    .btn {
-      padding: 8px 14px; border-radius: 8px; border: none; font-size: 14px;
-      font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap;
-    }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: #5c280b; }
-    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; }
-    .btn-sm { padding: 5px 9px; font-size: 12px; }
-    .btn-full { width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
-
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .card-title {
-      font-size: 16px; font-weight: 700; margin: 0 0 12px 0;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    }
-    .badge {
-      display: inline-block; padding: 3px 9px; border-radius: 99px;
-      font-size: 12px; font-weight: 700; background: var(--primary-light); color: var(--primary);
-      white-space: nowrap;
-    }
-    .user-badge { font-size: 11.5px; padding: 4px 8px; }
-    .badge-done { background: #e2e8f0; color: #475569; }
-    .badge-log { background: #dbeafe; color: #1e40af; }
-    .badge-legal { background: #dcfce7; color: #166534; }
-
-    .sync-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 11.5px; color: var(--muted); margin-bottom: 10px; padding: 0 2px;
-    }
-
-    /* 환영 로딩 화면 */
-    .welcome-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 48px 20px; text-align: center;
-      box-shadow: 0 4px 16px rgba(120, 53, 15, 0.06);
-      animation: fadeIn 0.2s ease-out;
-    }
-    .welcome-title {
-      font-size: 20px; font-weight: 800; color: var(--text);
-      margin: 0 0 10px 0;
-    }
-    .welcome-title span { color: var(--primary); }
-    .welcome-sub { font-size: 13px; color: var(--muted); margin: 0 0 22px 0; }
-    .spinner {
-      width: 34px; height: 34px; margin: 0 auto;
-      border: 3.5px solid var(--primary-light);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* 대시보드 KPI 및 추정 숙성량·병입 산출 카드 */
-    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 11px 8px; text-align: center; min-width: 0; }
-    .stat-num { font-size: 21px; font-weight: 800; color: var(--primary); line-height: 1.2; }
-    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-    .yield-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-    .yield-box {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 11px;
-      padding: 10px 7px; min-width: 0; overflow: hidden;
-    }
-    .yield-box.mature {
-      background: #fffbeb; border-color: #fcd34d; cursor: pointer; transition: 0.12s;
-    }
-    .yield-box.mature.active {
-      border-color: var(--primary); background: var(--primary-light);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-    .yield-title {
-      font-size: clamp(10px, 2.7vw, 11.5px); font-weight: 800; color: var(--muted);
-      margin-bottom: 4px; letter-spacing: -0.3px; white-space: nowrap;
-    }
-    .yield-box.mature .yield-title { color: #92400e; }
-    .yield-main {
-      font-size: clamp(15px, 4.1vw, 18px); font-weight: 800; color: var(--primary);
-      line-height: 1.25; letter-spacing: -0.3px; white-space: nowrap;
-    }
-    .yield-main span {
-      font-size: clamp(11px, 3vw, 12.5px);
-    }
-    .yield-sub {
-      font-size: clamp(8.8px, 2.4vw, 11.5px); font-weight: 700; color: #334155;
-      margin-top: 4px; line-height: 1.3; letter-spacing: -0.45px; white-space: nowrap;
-    }
-    .yield-note {
-      font-size: clamp(9.5px, 2.55vw, 11px); color: var(--muted); text-align: right;
-      margin: -2px 2px 10px 0; letter-spacing: -0.3px; white-space: nowrap;
-    }
-
-    .dash-card {
-      background: #fff; border: 1px solid var(--border);
-      border-radius: 12px; padding: 13px; margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    }
-    .dash-header {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 10px;
-    }
-    .dash-sec-title {
-      font-size: 11.5px; font-weight: 700; color: var(--muted);
-      margin: 10px 0 6px 0;
-    }
-    .dash-sec-title:first-of-type { margin-top: 0; }
-    .age-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-    }
-    .age-box {
-      background: #f8fafc; border: 1.5px solid var(--border);
-      border-radius: 9px; padding: 8px 4px; text-align: center;
-      cursor: pointer; transition: 0.12s; min-width: 0;
-    }
-    .age-box.mature {
-      background: #fffbeb; border-color: #fcd34d;
-    }
-    .age-box.active {
-      border-color: var(--primary); background: var(--primary-light);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-    .age-num { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.2; }
-    .age-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
-    .age-box.mature .age-lbl { color: #92400e; }
-
-    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
-    .dash-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      background: #f8fafc; border: 1.5px solid var(--border); color: var(--text);
-      cursor: pointer; transition: 0.12s;
-    }
-    .dash-chip b { color: var(--primary); }
-    .dash-chip.active {
-      background: var(--primary); border-color: var(--primary); color: #fff;
-    }
-    .dash-chip.active b { color: #fef3c7; }
-
-    .active-filter-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--primary-light); color: var(--primary);
-      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    /* 아이폰 사파리 입력칸 높이·너비 통일 */
-    .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
-    input, select, textarea {
-      width: 100%; max-width: 100%; min-width: 0;
-      min-height: 42px;
-      padding: 9px 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 14px; font-family: inherit;
-      background: #fff; color: var(--text);
-    }
-    select {
-      -webkit-appearance: none;
-      appearance: none;
-      padding-right: 28px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 9px center;
-      background-size: 12px;
-    }
-    input[type="date"] {
-      display: block;
-      -webkit-appearance: none;
-      appearance: none;
-      line-height: 1.3;
-    }
-    input[type="file"] { padding: 7px; font-size: 13px; min-height: auto; }
-    textarea { min-height: 64px; }
-    .search-bar select { width: 118px; flex-shrink: 0; }
-
-    .cask-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 12px; border: 1px solid var(--border); border-radius: 10px;
-      background: #fff; margin-bottom: 8px; cursor: pointer;
-    }
-    .cask-item:hover { border-color: var(--accent); background: #fffbeb; }
-    .cask-thumb {
-      width: 54px; height: 54px; border-radius: 8px; object-fit: cover;
-      border: 1px solid var(--border); flex-shrink: 0; background: #f1f5f9;
-    }
-    .cask-id { font-size: 16px; font-weight: 800; color: var(--primary); }
-    .cask-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
-
-    /* 상세 1:1 정사각형 대표 사진 & 이력 썸네일 */
-    .cask-hero-photo {
-      width: 100%; max-width: 320px; aspect-ratio: 1 / 1;
-      object-fit: cover; border-radius: 12px; border: 1px solid var(--border);
-      margin: 0 auto 14px auto; cursor: zoom-in; display: block;
-    }
-    .log-photo {
-      width: 110px; height: 110px; object-fit: cover;
-      border-radius: 8px; border: 1px solid var(--border);
-      margin-top: 8px; cursor: zoom-in; display: block;
-    }
-    .photo-preview-box {
-      margin-top: 8px; display: flex; align-items: center; gap: 10px;
-    }
-    .photo-preview-box img {
-      width: 72px; height: 72px; object-fit: cover;
-      border-radius: 8px; border: 1px solid var(--border);
-    }
-
-    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .info-cell { background: #f8fafc; padding: 10px 11px; border-radius: 8px; min-width: 0; }
-    .info-label { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-    .info-val { font-size: 14.5px; font-weight: 700; margin-top: 3px; }
-    .aging-banner {
-      background: var(--primary-light); color: var(--primary);
-      padding: 10px 14px; border-radius: 8px; font-weight: 700;
-      margin-bottom: 14px; text-align: center; font-size: 14px;
-    }
-    .aging-sub-banner {
-      font-size: 12px; font-weight: 700; color: #92400e; margin-top: 4px;
-    }
-
-    .legal-box {
-      border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px;
-      padding: 11px; margin-bottom: 14px;
-    }
-    .legal-header {
-      font-size: 12px; font-weight: 800; color: #334155;
-      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    }
-
-    .printable-label {
-      border: 2px solid #0f172a; border-radius: 8px; padding: 14px;
-      background: #fff; color: #000; text-align: left;
-    }
-    .label-top {
-      border-bottom: 1.5px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 11px; font-weight: 800;
-    }
-    .label-main {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .label-text { flex: 1; font-size: 12px; line-height: 1.55; }
-    .label-no { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
-    .label-qr img { display: block; border: 1px solid #e2e8f0; }
-
-    .log-item { border-left: 3px solid var(--accent); padding: 8px 0 8px 12px; margin-bottom: 12px; }
-    .log-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-    .log-date { color: var(--muted); font-size: 12px; }
-    .log-body { font-size: 14px; }
-
-    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .form-group { margin-bottom: 6px; min-width: 0; }
-    .form-group.full { grid-column: 1 / -1; }
-    .form-section-title {
-      grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: var(--primary);
-      border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-top: 6px;
-    }
-    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-    .tab-btn {
-      flex: 1; min-width: 0; padding: 9px 6px; border: 1px solid var(--border);
-      background: #f1f5f9; border-radius: 8px; font-weight: 700; cursor: pointer;
-      font-size: 13px; white-space: nowrap;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-      justify-content: center; align-items: center; padding: 16px; z-index: 999;
-    }
-    .modal-box {
-      background: #fff; border-radius: 14px; padding: 20px; width: 100%;
-      max-width: 480px; max-height: 90vh; overflow-y: auto;
-    }
-    .zoom-img {
-      max-width: 95vw; max-height: 85vh; border-radius: 10px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
-    }
+    .container { max-width: 560px; margin: 0 auto; padding: 12px 14px 52px; }
     .hidden { display: none !important; }
-    .loading { text-align: center; padding: 40px; color: var(--muted); font-weight: 600; }
 
-    @media print {
-      body * { visibility: hidden; }
-      #printableLabel, #printableLabel * { visibility: visible; }
-      #printableLabel {
-        position: fixed; left: 10px; top: 10px; width: 360px;
-        border: 2px solid #000 !important;
-      }
-    }
+    /* 로그인 화면 */
+    .login-wrap { min-height: 92vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .login-card { width: 100%; max-width: 380px; background: #fff; border-radius: 18px; padding: 28px 22px; box-shadow: 0 8px 24px rgba(62,34,15,0.08); border: 1px solid #ece7df; }
+    .login-logo { text-align: center; margin-bottom: 20px; }
+    .login-logo .icon { font-size: 36px; }
+    .login-logo h1 { margin: 6px 0 4px; font-size: 20px; color: var(--oak-dark); }
+    .login-logo p { margin: 0; font-size: 12.5px; color: var(--text-sub); }
+
+    /* 상단바 & 공통 버튼 */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 800; color: var(--oak-dark); cursor: pointer; }
+    .user-box { display: flex; align-items: center; gap: 6px; }
+    .user-pill { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .btn-sm { border: 1px solid var(--border); background: #fff; color: var(--text-main); padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--oak-main); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 12px; color: var(--text-sub); }
+
+    /* 카드 & 대시보드 KPI */
+    .card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #ebe6de; box-shadow: 0 2px 8px rgba(0,0,0,0.03); margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 800; color: var(--oak-dark); margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 6px; }
+    .kpi-box, .yield-box { background: #fff; border: 1px solid #ebe6de; border-radius: 13px; padding: 12px; }
+    .kpi-box { text-align: center; }
+    .kpi-big { font-size: 21px; font-weight: 800; color: var(--oak-dark); }
+    .kpi-label { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+    .kpi-sub-accent { font-size: 12px; font-weight: 700; color: var(--oak-main); margin-top: 3px; }
+    .yield-box.highlight { background: var(--amber-soft); border-color: var(--amber-border); }
+    .yield-title { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 4px; }
+    .yield-main { font-size: 17px; font-weight: 800; color: var(--oak-dark); }
+    .yield-main span { font-size: 13px; font-weight: 700; }
+    .yield-sub { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+    .formula-note { text-align: right; font-size: 11px; color: var(--text-sub); margin: 2px 2px 12px; }
+
+    /* 필터 */
+    .filter-group-label { font-size: 12px; font-weight: 700; color: var(--oak-main); margin: 10px 0 6px; }
+    .age-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .chip-btn { border: 1px solid #e5dfd5; background: #faf8f5; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; }
+    .chip-btn.active { background: var(--amber-soft); border-color: #d97706; box-shadow: 0 0 0 1px #d97706; }
+    .chip-btn .num { display: block; font-size: 15px; font-weight: 800; color: var(--oak-dark); }
+    .chip-btn .txt { display: block; font-size: 11px; color: var(--text-sub); margin-top: 1px; }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-btn { border: 1px solid #e5dfd5; background: #faf8f5; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+    .pill-btn.active { background: var(--oak-dark); color: #fff; border-color: var(--oak-dark); }
+
+    /* 검색 & 오크통 목록 */
+    .search-row { display: flex; gap: 7px; margin-bottom: 10px; }
+    .input, .select, .textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 11px; font-size: 13.5px; background: #fff; color: var(--text-main); font-family: inherit; }
+    .search-row .select { width: 118px; flex-shrink: 0; }
+    .cask-item { background: #fff; border: 1px solid #ebe6de; border-radius: 13px; padding: 13px; margin-bottom: 9px; cursor: pointer; }
+    .cask-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+    .cask-id { font-size: 15.5px; font-weight: 800; color: var(--oak-dark); }
+    .badge-status { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--green-bg); color: var(--green-text); }
+    .badge-status.done { background: #f3f4f6; color: #4b5563; }
+    .cask-meta { font-size: 12.5px; color: var(--text-sub); margin-bottom: 7px; }
+    .cask-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 7px; border-top: 1px dashed #eee; font-size: 12px; }
+
+    /* 상세 화면 상단 & 히어로 카드 */
+    .detail-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .detail-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .detail-title-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .detail-title-left h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--oak-dark); }
+    .detail-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .btn-act-add { background: var(--oak-main); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-act-edit { background: #fff; color: var(--oak-dark); border: 1px solid #d6ccc2; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .hero-card { background: linear-gradient(135deg, #5c2d10 0%, #8b471c 100%); color: #fff; border-radius: 15px; padding: 15px; margin-bottom: 10px; box-shadow: 0 6px 16px rgba(92,45,16,0.18); }
+    .hero-spec-1 { font-size: 13.5px; font-weight: 700; opacity: 0.96; }
+    .hero-spec-2 { font-size: 12.5px; opacity: 0.88; margin-top: 3px; margin-bottom: 12px; }
+    .hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; background: rgba(255,255,255,0.12); border-radius: 11px; padding: 10px 8px; text-align: center; }
+    .hm-label { font-size: 10.5px; opacity: 0.85; margin-bottom: 3px; }
+    .hm-val { font-size: 14.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .hm-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+    .hero-note { font-size: 10.5px; opacity: 0.82; margin-top: 8px; text-align: right; }
+
+    /* 액체 컬러 스와치 */
+    .color-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.22); box-shadow: inset 0 1px 2px rgba(255,255,255,0.5); flex-shrink: 0; }
+    .hero-card .color-dot { border-color: rgba(255,255,255,0.65); }
+
+    /* 1줄 접이식 법정 표기사항 & 기본정보 */
+    .accordion-card { background: #fff; border: 1px solid #ebe6de; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .accordion-header { padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--oak-dark); cursor: pointer; background: #fcfaf7; }
+    .accordion-body { padding: 11px 14px; border-top: 1px solid #f0ece4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px; }
+    .kv-label { font-size: 11px; color: var(--text-sub); }
+    .kv-val { font-weight: 700; color: var(--text-main); margin-top: 1px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+    .info-full { grid-column: 1 / -1; }
+    .photo-thumb { width: 100%; max-height: 190px; object-fit: cover; border-radius: 10px; border: 1px solid #e5dfd5; margin-top: 5px; display: block; }
+
+    /* GC trend check */
+    .gc-steps { display: grid; gap: 7px; margin-bottom: 12px; }
+    .gc-steps.cols-1 { grid-template-columns: 1fr; }
+    .gc-steps.cols-2 { grid-template-columns: 1fr 1fr; }
+    .gc-steps.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .gc-step-card { border: 1px solid #ebe6de; background: #faf8f5; border-radius: 11px; padding: 9px 7px; text-align: center; }
+    .gc-step-card.latest { background: var(--amber-soft); border-color: var(--amber-border); }
+    .gc-step-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-bottom: 6px; }
+    .gc-step-ebc { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--oak-dark); margin-bottom: 3px; }
+    .gc-step-sub { font-size: 11px; color: var(--text-sub); line-height: 1.35; }
+
+    .chart-box { position: relative; background: #fcfbfa; border: 1px solid #f0ece4; border-radius: 11px; padding: 8px 6px 6px; margin-bottom: 10px; }
+    .gc-tooltip { position: absolute; top: 8px; right: 8px; background: rgba(31,41,55,0.95); color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; z-index: 5; min-width: 165px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
+    .gc-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; font-size: 11px; font-weight: 700; color: var(--text-main); padding-top: 2px; }
+    .gc-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+
+    .table-scroll { overflow-x: auto; border: 1px solid #ebe6de; border-radius: 10px; -webkit-overflow-scrolling: touch; }
+    .gc-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; text-align: center; }
+    .gc-table th, .gc-table td { padding: 7px 9px; border-bottom: 1px solid #f1ede6; }
+    .gc-table th { background: #f5f1ea; font-weight: 700; color: var(--oak-dark); }
+    .gc-table th:first-child, .gc-table td:first-child { position: sticky; left: 0; background: #fff; z-index: 2; text-align: left; font-weight: 800; border-right: 1px solid #e5dfd5; }
+    .gc-table th:first-child { background: #f5f1ea; }
+
+    /* 작업 이력 */
+    .log-item { padding: 10px 0; border-bottom: 1px solid #f1ede6; }
+    .log-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-top { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px; }
+    .log-type { display: inline-block; background: #f3ede4; color: var(--oak-dark); font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-right: 5px; }
+    .log-body { font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .log-photo-link { display: inline-block; margin-top: 5px; font-size: 11.5px; color: var(--oak-main); font-weight: 700; text-decoration: none; }
+
+    /* 모달 */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+    @media (min-width: 560px) { .modal-backdrop { align-items: center; padding: 16px; } }
+    .modal-sheet { background: #fff; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 16px 26px; }
+    @media (min-width: 560px) { .modal-sheet { border-radius: 18px; } }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--oak-dark); }
+    .form-row { margin-bottom: 11px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preview-banner { background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; font-weight: 700; color: var(--oak-dark); display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .check-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--oak-dark); cursor: pointer; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo" onclick="handleLogoClick()">🥃 오크통 관리</div>
-      <div id="headerBtns"></div>
-    </header>
-    <div id="app"><div class="loading">데이터를 불러오는 중...</div></div>
-  </div>
 
-  <!-- 담당자 로그인 모달 -->
-  <div id="loginModal" class="modal-bg">
-    <div class="modal-box" style="max-width:340px;">
-      <h3 style="margin-top:0;">🔐 담당자 로그인</h3>
-      <p style="font-size:13px; color:var(--muted);">등록된 담당자 이름과 비밀번호를 입력하세요.</p>
-      <div class="form-group">
-        <label>이름</label>
-        <input type="text" id="loginNameInput" placeholder="예: 홍길동">
-      </div>
-      <div class="form-group">
-        <label>비밀번호</label>
-        <input type="password" id="loginPinInput" placeholder="비밀번호는 휴대폰 번호 뒤 4자리입니다" onkeyup="if(event.key==='Enter') doLogin()">
-      </div>
-      <button id="loginSubmitBtn" class="btn btn-primary btn-full" onclick="doLogin()">로그인</button>
-      <button class="btn btn-outline btn-full" onclick="closeModal('loginModal')">취소</button>
+<!-- 1. 로그인 화면 (Users: 이름 | 비밀번호 | 역할 | 호칭 | 사용여부) -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">🥃</div>
+      <h1>오크통 관리 시스템</h1>
+      <p>증류소 숙성 및 품질 R&D 인트라넷</p>
+    </div>
+    <div class="form-row">
+      <label class="form-label">이름</label>
+      <input type="text" id="loginName" class="input" placeholder="이름 입력 (예: 홍길동)" autocomplete="username" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">비밀번호</label>
+      <input type="password" id="loginPw" class="input" placeholder="비밀번호는 휴대폰번호 뒤 4자리입니다" autocomplete="current-password" />
+    </div>
+    <button class="btn-primary" style="width:100%; padding:11px; margin-top:4px;" onclick="handleLogin()">로그인</button>
+    <p id="loginErr" style="color:#dc2626; font-size:12px; text-align:center; margin:10px 0 0;"></p>
+  </div>
+</div>
+
+<!-- 2. 메인 앱 컨테이너 -->
+<div id="appView" class="container hidden">
+  <div class="topbar">
+    <div class="brand" onclick="showDashboard()">🥃 오크통 관리</div>
+    <div class="user-box">
+      <span class="user-pill" id="userBadge">👤 담당자 님</span>
+      <button class="btn-sm" onclick="handleLogout()">로그아웃</button>
     </div>
   </div>
 
-  <!-- 법정 표기 + QR 코드 통합 라벨 모달 -->
-  <div id="qrModal" class="modal-bg">
-    <div class="modal-box" style="max-width:420px;">
-      <h3 style="margin-top:0; margin-bottom:12px;">🏷 주류 사용용기 표시표 (QR 라벨)</h3>
-      <div id="printableLabel" class="printable-label">
-        <div class="label-top">
-          <span>주류 저장용기 표시표</span>
-          <span>고시 제4조</span>
-        </div>
-        <div class="label-main">
-          <div class="label-text">
-            <div style="font-size:11px; color:#475569;">용기의 종류 및 번호</div>
-            <div class="label-no" id="lblLegalNo">-</div>
-            <div><b>용도:</b> <span id="lblUsage">저장용(숙성)</span></div>
-            <div><b>전용량:</b> <span id="lblCap">-</span></div>
-            <div><b>검정일:</b> <span id="lblCert">-</span></div>
-            <div style="font-size:11px; color:#475569; margin-top:3px;">관리번호: <span id="lblCaskId">-</span></div>
-          </div>
-          <div class="label-qr">
-            <img id="qrImg" src="" alt="QR Code" width="125" height="125">
-          </div>
-        </div>
+  <!-- 대시보드 뷰 -->
+  <div id="dashboardView">
+    <div class="status-row">
+      <span id="syncStatusText">✅ 최신 상태</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-sm" onclick="openNewCaskModal()">+ 신규 등록</button>
+        <button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>
       </div>
-      <p id="qrUrlText" style="font-size:11px; color:var(--muted); word-break:break-all; margin:10px 0;"></p>
-      <button class="btn btn-primary btn-full" onclick="window.print()">🖨 라벨 인쇄하기</button>
-      <button class="btn btn-outline btn-full" onclick="closeModal('qrModal')">닫기</button>
     </div>
-  </div>
 
-  <!-- 신규 오크통 등록 모달 -->
-  <div id="newCaskModal" class="modal-bg">
-    <div class="modal-box">
-      <h3 style="margin-top:0;">➕ 신규 오크통 등록</h3>
-      <div id="newCaskFormContainer"></div>
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-big" id="kpiTotalCount">0 통</div>
+        <div class="kpi-label">전체 등록 오크통</div>
+        <div class="kpi-sub-accent" id="kpiTotalCap">총 체적 0 L</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-big" id="kpiAgingCount">0 통</div>
+        <div class="kpi-label">현재 숙성 중</div>
+        <div class="kpi-sub-accent" id="kpiInitVol">초기 주입량 0 L</div>
+      </div>
+      <div class="yield-box">
+        <div class="yield-title">🥃 전체 추정 숙성량</div>
+        <div class="yield-main" id="kpiAllEst">0 L <span>(약 0병)</span></div>
+        <div class="yield-sub" id="kpiAllAbv">Cask strength (약 -)</div>
+      </div>
+      <div class="yield-box highlight">
+        <div class="yield-title" id="kpi3YTitle">⭐ 3년 이상 추정 숙성량 (0통)</div>
+        <div class="yield-main" id="kpi3YEst">0 L <span>(약 0병)</span></div>
+        <div class="yield-sub" id="kpi3YAbv">Cask strength (약 -)</div>
+      </div>
     </div>
+    <div class="formula-note">※ 흡습 4% 및 월 증발 0.67% 반영, 최종도수 및 700ml 병 기준</div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📊 숙성 현황 한눈에 보기 (숙성 중 기준)</span>
+        <span style="font-size:11px; color:var(--text-sub); font-weight:500;">항목 터치 시 필터링</span>
+      </div>
+      <div class="filter-group-label">⏳ 숙성 경과 기간별</div>
+      <div class="age-grid" id="ageFilterGrid"></div>
+
+      <div class="filter-group-label">🛢️ 캐스크 타입별</div>
+      <div class="pill-wrap" id="typeFilterWrap"></div>
+
+      <div class="filter-group-label">📏 규격·용량별</div>
+      <div class="pill-wrap" id="capFilterWrap"></div>
+    </div>
+
+    <div class="search-row">
+      <input type="text" id="searchInput" class="input" placeholder="번호, 법정표기, 종류, 제조사, 위치 검색..." oninput="renderCaskList()" />
+      <select id="statusFilter" class="select" onchange="renderCaskList()">
+        <option value="ALL">전체 상태</option>
+        <option value="숙성 중" selected>숙성 중</option>
+        <option value="병입 완료">병입 완료</option>
+        <option value="블렌딩/배팅">블렌딩/배팅</option>
+        <option value="폐기/소진">폐기/소진</option>
+      </select>
+    </div>
+
+    <div id="caskListContainer"></div>
   </div>
 
-  <!-- 사진 크게 보기 모달 -->
-  <div id="zoomModal" class="modal-bg" onclick="closeModal('zoomModal')">
-    <img id="zoomImg" class="zoom-img" src="" alt="확대 사진">
+  <!-- 상세 보기 뷰 -->
+  <div id="detailView" class="hidden">
+    <div class="detail-nav">
+      <button class="btn-sm" onclick="showDashboard()">← 목록으로</button>
+      <button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>
+    </div>
+    <div id="detailContent"></div>
   </div>
+</div>
 
-  <script>
-    // ▼ 구글 웹 앱 URL
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
+<!-- 3. 작업 추가 모달 -->
+<div id="workModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'workModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="workModalTitle">+ 작업 및 측정 기록</h3>
+      <button class="btn-sm" onclick="closeModal('workModal')">닫기</button>
+    </div>
 
-    let allCasks = [];
-    let currentDetail = null;
-    let dashFilter = null;
+    <div class="form-row">
+      <label class="form-label">작업 유형</label>
+      <select id="workTypeSelect" class="select" onchange="renderWorkDynamicFields()">
+        <option value="중량 측정">중량 측정 (숙성고 총중량 계근)</option>
+        <option value="샘플링">샘플링 (도수 · 색도 430nm · pH)</option>
+        <option value="관능 검사">관능 검사 (테이스팅 노트)</option>
+        <option value="GC 분석결과">GC 분석결과 (휘발성 성분 8종)</option>
+        <option value="위치 이동">위치 이동</option>
+        <option value="처리">처리 (병입 완료 · 블렌딩 · 상태 점검)</option>
+      </select>
+    </div>
 
-    function getAuth() {
+    <div class="form-row" style="background:#faf8f5; padding:9px 11px; border-radius:10px; border:1px solid #ebe6de;">
+      <label class="check-row">
+        <input type="checkbox" id="pastDateCheck" onchange="togglePastDateInput()" />
+        <span>과거 분석/작업일 직접 입력 (미체크 시 현재 시각 자동 기록)</span>
+      </label>
+      <div id="pastDateBox" class="hidden" style="margin-top:8px;">
+        <input type="date" id="customWorkDate" class="input" />
+      </div>
+    </div>
+
+    <div id="workDynamicFields"></div>
+
+    <div class="form-row">
+      <label class="form-label" id="workMemoLabel">비고 / 메모 (선택)</label>
+      <textarea id="workMemoInput" class="textarea" rows="2" placeholder="특이사항을 입력하세요"></textarea>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">📷 현장 사진 첨부 (선택 · 구글 드라이브 자동 저장)</label>
+      <input type="file" id="workPhotoInput" accept="image/*" class="input" style="padding:7px;" />
+    </div>
+
+    <button class="btn-primary" style="width:100%; padding:11px;" id="submitWorkBtn" onclick="submitWorkLog()">기록 저장하기</button>
+  </div>
+</div>
+
+<!-- 4. 기본·검정 정보 수정 모달 -->
+<div id="editModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'editModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>⚙️ 기본·검정 정보 수정</h3>
+      <button class="btn-sm" onclick="closeModal('editModal')">닫기</button>
+    </div>
+    <p style="font-size:11.5px; color:var(--text-sub); margin:-6px 0 12px;">
+      ※ 변경된 항목은 담당자 이름과 함께 작업 이력에 자동으로 기록됩니다.
+    </p>
+    <div id="editFormFields"></div>
+    <button class="btn-primary" style="width:100%; padding:11px; margin-top:6px;" id="submitEditBtn" onclick="submitEditCask()">수정 내용 저장</button>
+  </div>
+</div>
+
+<!-- 5. 신규 오크통 등록 모달 -->
+<div id="newCaskModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'newCaskModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>+ 신규 오크통 등록</h3>
+      <button class="btn-sm" onclick="closeModal('newCaskModal')">닫기</button>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">캐스크번호 *</label>
+        <input type="text" id="new_id" class="input" placeholder="예: SQ#16" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">충진일 *</label>
+        <input type="date" id="new_fillDate" class="input" />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">캐스크종류</label>
+        <input type="text" id="new_type" class="input" placeholder="Ex-PX Sherry (American Oak)" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">제조사</label>
+        <input type="text" id="new_maker" class="input" placeholder="Kelvin Cooperage" />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">규격(전)용량 (L)</label>
+        <input type="number" inputmode="decimal" step="any" id="new_cap" class="input" placeholder="120" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">초기도수 (%)</label>
+        <input type="number" inputmode="decimal" step="any" id="new_initAbv" class="input" placeholder="58.5" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">초기주입중량 - 순수 원액 (kg)</label>
+      <input type="number" inputmode="decimal" step="any" id="new_initWeight" class="input" placeholder="예: 108.0" oninput="previewNewInitVol()" />
+      <div id="newInitVolPreview" class="preview-banner hidden"></div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">현재위치</label>
+        <input type="text" id="new_loc" class="input" placeholder="제1숙성고 A-1" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">배치번호</label>
+        <input type="text" id="new_batch" class="input" placeholder="B-2026-01" />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">법정용기표기</label>
+        <input type="text" id="new_legalId" class="input" placeholder="목제통 제54호" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">용도구분</label>
+        <input type="text" id="new_usage" class="input" value="저장용(숙성)" />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label class="form-label">검정연월일</label>
+        <input type="date" id="new_inspectDate" class="input" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">측정방법</label>
+        <input type="text" id="new_method" class="input" placeholder="계측" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">비고</label>
+      <input type="text" id="new_note" class="input" placeholder="특이사항 메모" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">📷 오크통 대표 사진 (선택)</label>
+      <input type="file" id="newPhotoInput" accept="image/*" class="input" style="padding:7px;" />
+    </div>
+    <button class="btn-primary" style="width:100%; padding:11px;" id="submitNewCaskBtn" onclick="submitNewCask()">등록 완료</button>
+  </div>
+</div>
+
+<script>
+  // ⚠️ Apps Script 웹 앱 배포 URL
+  const API_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
+
+  const GC_COMPOUNDS = [
+    { key: 'Acetaldehyde', short: 'Acetal.' },
+    { key: 'Methanol', short: 'MeOH' },
+    { key: '1-propanol', short: '1-PrOH' },
+    { key: 'Ethyl acetate', short: 'EtOAc' },
+    { key: 'Butanol', short: 'BuOH' },
+    { key: 'Isoamyl alcohol', short: 'Isoamyl' },
+    { key: 'Activeamyl alcohol', short: 'Active.' },
+    { key: 'Furfural', short: 'Furfural' }
+  ];
+
+  let STATE = {
+    user: null,
+    master: [],
+    log: [],
+    gc: [],
+    selectedCaskId: null,
+    pendingQrCaskId: null,
+    legalExpanded: false,
+    filters: { age: 'ALL', type: 'ALL', cap: 'ALL' }
+  };
+
+  /* ==================== 1. 초기화 및 로그인 ==================== */
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const qrCask = params.get('cask') || (window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '');
+    if (qrCask) STATE.pendingQrCaskId = qrCask.trim();
+
+    const saved = localStorage.getItem('cask_app_user_v2');
+    if (saved) {
       try {
-        return JSON.parse(sessionStorage.getItem("cask_user_auth") || "null");
+        STATE.user = JSON.parse(saved);
+        enterApp();
       } catch (e) {
-        return null;
+        localStorage.removeItem('cask_app_user_v2');
       }
     }
-    function isLoggedIn() {
-      const a = getAuth();
-      return !!(a && a.name && a.pin);
+    document.getElementById('loginPw').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLogin();
+    });
+  });
+
+  async function handleLogin() {
+    const name = document.getElementById('loginName').value.trim();
+    const pw = document.getElementById('loginPw').value.trim();
+    const errEl = document.getElementById('loginErr');
+    errEl.textContent = '';
+
+    if (!name || !pw) {
+      errEl.textContent = '이름과 비밀번호를 모두 입력해 주세요.';
+      return;
+    }
+    if (!API_URL || API_URL.includes('여기에_')) {
+      errEl.textContent = 'index.html 상단의 API_URL을 먼저 설정해 주세요.';
+      return;
     }
 
-    function readCache(key) {
-      try {
-        return JSON.parse(localStorage.getItem(key) || "null");
-      } catch (e) {
-        return null;
-      }
-    }
-    function writeCache(key, val) {
-      try {
-        localStorage.setItem(key, JSON.stringify(val));
-      } catch (e) {}
-    }
+    errEl.style.color = '#6b7280';
+    errEl.textContent = '로그인 확인 중...';
 
-    function getThumbUrl(url, size = "w200") {
-      if (!url) return "";
-      if (url.includes("drive.google.com/thumbnail")) {
-        return url.replace(/sz=w\d+/, "sz=" + size);
-      }
-      return url;
-    }
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-
-    function openModal(id) { document.getElementById(id).style.display = "flex"; }
-    function closeModal(id) { document.getElementById(id).style.display = "none"; }
-
-    function openZoom(url) {
-      if (!url) return;
-      document.getElementById("zoomImg").src = getThumbUrl(url, "w1000");
-      openModal("zoomModal");
-    }
-
-    function compressImage(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 1024;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.75));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function renderHeader() {
-      const box = document.getElementById("headerBtns");
-      const auth = getAuth();
-      if (auth) {
-        const parts = [auth.role, auth.name, auth.title].filter(Boolean).join(" ");
-        box.innerHTML = `<span class="badge user-badge">👤 ${escapeHtml(parts)} 님</span>
-          <button class="btn btn-outline btn-sm" onclick="doLogout()">로그아웃</button>`;
+    try {
+      const res = await fetch(`${API_URL}?action=login&name=${encodeURIComponent(name)}&pw=${encodeURIComponent(pw)}`);
+      const json = await res.json();
+      if (json.status === 'ok') {
+        STATE.user = json.user;
+        localStorage.setItem('cask_app_user_v2', JSON.stringify(json.user));
+        enterApp();
       } else {
-        box.innerHTML = `<button class="btn btn-outline btn-sm" onclick="openLoginModal()">관리자 로그인</button>`;
+        errEl.style.color = '#dc2626';
+        errEl.textContent = json.message || '로그인에 실패했습니다.';
       }
+    } catch (err) {
+      errEl.style.color = '#dc2626';
+      errEl.textContent = '서버 연결에 실패했습니다. 웹 앱 URL과 배포 권한을 확인해 주세요.';
     }
+  }
 
-    function renderWelcomeLoading(auth) {
-      const roleHtml = auth.role ? `${escapeHtml(auth.role)} ` : "";
-      const titleHtml = auth.title ? ` ${escapeHtml(auth.title)}` : "";
-      const fullGreeting = `${roleHtml}<span>${escapeHtml(auth.name)}</span>${titleHtml} 님 환영합니다`;
+  function handleLogout() {
+    localStorage.removeItem('cask_app_user_v2');
+    STATE.user = null;
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+  }
 
-      document.getElementById("app").innerHTML = `
-        <div class="welcome-card">
-          <div style="font-size:42px; margin-bottom:10px;">🥃</div>
-          <h2 class="welcome-title">${fullGreeting}</h2>
-          <p class="welcome-sub">오크통 숙성 관리 데이터를 불러오는 중입니다...</p>
-          <div class="spinner"></div>
-        </div>
-      `;
-    }
+  function enterApp() {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userBadge').textContent = `👤 ${STATE.user.badgeLabel || STATE.user.name} 님`;
+    loadData(false);
+  }
 
-    function openLoginModal() {
-      document.getElementById("loginNameInput").value = "";
-      document.getElementById("loginPinInput").value = "";
-      const btn = document.getElementById("loginSubmitBtn");
-      btn.disabled = false;
-      btn.innerText = "로그인";
-      openModal("loginModal");
-      setTimeout(() => document.getElementById("loginNameInput").focus(), 100);
-    }
+  /* ==================== 2. 데이터 로딩 ==================== */
+  async function loadData(forceLive) {
+    const statusEl = document.getElementById('syncStatusText');
+    statusEl.textContent = '⏳ 데이터 동기화 중...';
 
-    async function doLogin() {
-      const userName = document.getElementById("loginNameInput").value.trim();
-      const pin = document.getElementById("loginPinInput").value.trim();
-      if (!userName || !pin) return alert("이름과 비밀번호를 모두 입력하세요.");
-
-      const btn = document.getElementById("loginSubmitBtn");
-      btn.disabled = true;
-      btn.innerText = "확인 중...";
-
-      try {
-        const res = await postData({ action: "login", userName, pin });
-        if (res.success) {
-          sessionStorage.setItem("cask_user_auth", JSON.stringify({
-            name: res.name,
-            role: res.role || "",
-            title: res.title || "",
-            pin
-          }));
-          closeModal("loginModal");
-          init(true);
-        } else {
-          alert(res.message);
-        }
-      } catch (err) {
-        alert("로그인 통신 중 오류가 발생했습니다.");
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "로그인";
-      }
-    }
-
-    function doLogout() {
-      sessionStorage.removeItem("cask_user_auth");
-      dashFilter = null;
-      init();
-    }
-
-    function handleLogoClick() {
-      if (!isLoggedIn()) return;
-      dashFilter = null;
-      goList();
-    }
-
-    function goList() {
-      const base = window.location.origin + window.location.pathname;
-      window.history.pushState({}, "", base);
-      init();
-    }
-
-    function goDetail(caskId) {
-      const base = window.location.origin + window.location.pathname;
-      window.history.pushState({}, "", `${base}?cask=${encodeURIComponent(caskId)}`);
-      init();
-    }
-
-    window.onpopstate = () => init();
-
-    async function init(justLoggedIn = false, forceRefresh = false) {
-      renderHeader();
-      const params = new URLSearchParams(window.location.search);
-      const caskId = params.get("cask");
-      const auth = getAuth();
-
-      if (caskId) {
-        const detailCacheKey = `cask_cache_detail_${caskId}`;
-        const cachedDetail = readCache(detailCacheKey);
-        const cachedList = readCache("cask_cache_list");
-        const fallbackMaster = !cachedDetail && Array.isArray(cachedList)
-          ? cachedList.find(m => String(m.cask).trim() === caskId)
-          : null;
-
-        if (justLoggedIn && auth) {
-          renderWelcomeLoading(auth);
-        } else if (cachedDetail) {
-          currentDetail = cachedDetail;
-          renderDetail(cachedDetail, true);
-        } else if (fallbackMaster) {
-          renderDetail({ mode: "detail", found: true, cask: caskId, master: fallbackMaster, logs: [] }, true);
-        } else {
-          document.getElementById("app").innerHTML = `<div class="loading">오크통 정보를 불러오는 중...</div>`;
-        }
-
+    try {
+      let json = null;
+      if (!forceLive) {
         try {
-          const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 400)) : Promise.resolve();
-          const [res] = await Promise.all([
-            fetch(`${SCRIPT_URL}?cask=${encodeURIComponent(caskId)}`),
-            minDelay
-          ]);
-          const data = await res.json();
-          writeCache(detailCacheKey, data);
-          currentDetail = data;
-          renderDetail(data, false);
-        } catch (err) {
-          if (!cachedDetail && !fallbackMaster) {
-            document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다.</div>`;
-          }
+          const fastRes = await fetch(`./cask_data.json?t=${Date.now()}`);
+          if (fastRes.ok) json = await fastRes.json();
+        } catch (e) {}
+      }
+      if (!json || json.status !== 'ok') {
+        const liveRes = await fetch(`${API_URL}?action=getAll&t=${Date.now()}`);
+        json = await liveRes.json();
+      }
+
+      if (json.status === 'ok') {
+        applyPayload(json);
+        statusEl.textContent = `✅ 최신 상태 (${(json.updatedAt || '').slice(11, 16) || '동기화 완료'})`;
+        if (STATE.pendingQrCaskId) {
+          const target = STATE.pendingQrCaskId;
+          STATE.pendingQrCaskId = null;
+          openDetail(target);
         }
-        return;
-      }
-
-      if (!auth) {
-        renderPublicLanding();
-        return;
-      }
-
-      const listCacheKey = "cask_cache_list";
-      const cachedList = readCache(listCacheKey);
-
-      if (justLoggedIn) {
-        renderWelcomeLoading(auth);
-      } else if (cachedList && !forceRefresh) {
-        allCasks = cachedList;
-        renderList(true);
       } else {
-        renderWelcomeLoading(auth);
+        statusEl.textContent = '⚠️ 데이터 로드 오류';
       }
+    } catch (err) {
+      statusEl.textContent = '⚠️ 연결 확인 필요';
+    }
+  }
 
-      try {
-        const minDelay = justLoggedIn ? new Promise(r => setTimeout(r, 400)) : Promise.resolve();
-        const [res] = await Promise.all([
-          fetch(`${SCRIPT_URL}?name=${encodeURIComponent(auth.name)}&pin=${encodeURIComponent(auth.pin)}`),
-          minDelay
-        ]);
-        const data = await res.json();
-        if (data.mode === "unauthorized") {
-          sessionStorage.removeItem("cask_user_auth");
-          renderHeader();
-          renderPublicLanding();
-          return;
-        }
-        allCasks = data.list || [];
-        writeCache(listCacheKey, allCasks);
-        renderList(false);
-      } catch (err) {
-        if (!cachedList) {
-          document.getElementById("app").innerHTML = `<div class="card">데이터를 불러오지 못했습니다. SCRIPT_URL과 배포 상태를 확인해 주세요.</div>`;
-        }
+  function applyPayload(json) {
+    STATE.master = json.master || [];
+    STATE.log = json.log || [];
+    STATE.gc = json.gc || [];
+    renderDashboard();
+    if (STATE.selectedCaskId) {
+      renderDetail(STATE.selectedCaskId);
+    }
+  }
+
+  /* ==================== 3. 공통 계산 헬퍼 ==================== */
+  function round1(num) {
+    return Math.round(num * 10) / 10;
+  }
+
+  function getInitialVolume(cask) {
+    const savedVol = parseFloat(cask['초기주입량']);
+    if (!isNaN(savedVol) && savedVol > 0) return savedVol;
+    const initLiqW = parseFloat(cask['초기주입중량']);
+    if (!isNaN(initLiqW) && initLiqW > 0) return round1(initLiqW / 0.9);
+    return 0;
+  }
+
+  function getElapsedMonths(fillDateStr) {
+    if (!fillDateStr) return 0;
+    const d1 = new Date(fillDateStr);
+    if (isNaN(d1.getTime())) return 0;
+    const diffDays = (new Date() - d1) / 86400000;
+    return Math.max(0, Math.floor(diffDays / 30.4375));
+  }
+
+  function calcEstimatedMatured(cask) {
+    const initVol = getInitialVolume(cask);
+    const months = getElapsedMonths(cask['충진일']);
+    const abv = parseFloat(cask['현재도수']) || parseFloat(cask['초기도수']) || 0;
+    const maturedL = initVol * 0.96 * Math.pow(1 - 0.0067, months);
+    const bottles = Math.round(maturedL / 0.7);
+    return { initVol, maturedL, bottles, abv, months };
+  }
+
+  function ebcToLiquidColor(ebcVal) {
+    const ebc = parseFloat(ebcVal);
+    if (isNaN(ebc) || ebc <= 0.2) return 'rgba(241, 245, 249, 0.92)';
+    const srm = ebc / 1.97;
+    const r = Math.round(255 * Math.pow(0.975, srm));
+    const g = Math.round(245 * Math.pow(0.88, srm));
+    const b = Math.round(220 * Math.pow(0.70, srm));
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
+  /* ==================== 4. 대시보드 렌더링 ==================== */
+  function showDashboard() {
+    STATE.selectedCaskId = null;
+    document.getElementById('detailView').classList.add('hidden');
+    document.getElementById('dashboardView').classList.remove('hidden');
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const all = STATE.master;
+    const aging = all.filter(c => (c['상태'] || '숙성 중') === '숙성 중');
+
+    let totalCap = 0;
+    all.forEach(c => { totalCap += parseFloat(c['규격용량']) || 0; });
+
+    let initVolSum = 0;
+    let allMaturedL = 0, allBottles = 0, allAbvWeighted = 0;
+    let y3Count = 0, y3MaturedL = 0, y3Bottles = 0, y3AbvWeighted = 0;
+
+    aging.forEach(c => {
+      const est = calcEstimatedMatured(c);
+      initVolSum += est.initVol;
+      allMaturedL += est.maturedL;
+      allBottles += est.bottles;
+      allAbvWeighted += est.maturedL * est.abv;
+
+      if (est.months >= 36) {
+        y3Count++;
+        y3MaturedL += est.maturedL;
+        y3Bottles += est.bottles;
+        y3AbvWeighted += est.maturedL * est.abv;
       }
+    });
+
+    const avgAllAbv = allMaturedL > 0 ? (allAbvWeighted / allMaturedL).toFixed(1) + '%' : '-';
+    const avg3YAbv = y3MaturedL > 0 ? (y3AbvWeighted / y3MaturedL).toFixed(1) + '%' : '-';
+
+    document.getElementById('kpiTotalCount').textContent = `${all.length} 통`;
+    document.getElementById('kpiTotalCap').textContent = `총 체적 ${Math.round(totalCap).toLocaleString()} L`;
+    document.getElementById('kpiAgingCount').textContent = `${aging.length} 통`;
+    document.getElementById('kpiInitVol').textContent = `초기 주입량 ${Math.round(initVolSum).toLocaleString()} L`;
+
+    document.getElementById('kpiAllEst').innerHTML = `${Math.round(allMaturedL).toLocaleString()} L <span>(약 ${allBottles.toLocaleString()}병)</span>`;
+    document.getElementById('kpiAllAbv').textContent = `Cask strength (약 ${avgAllAbv})`;
+
+    document.getElementById('kpi3YTitle').textContent = `⭐ 3년 이상 추정 숙성량 (${y3Count}통)`;
+    document.getElementById('kpi3YEst').innerHTML = `${Math.round(y3MaturedL).toLocaleString()} L <span>(약 ${y3Bottles.toLocaleString()}병)</span>`;
+    document.getElementById('kpi3YAbv').textContent = `Cask strength (약 ${avg3YAbv})`;
+
+    renderFilters(aging);
+    renderCaskList();
+  }
+
+  function renderFilters(aging) {
+    const ageBuckets = [
+      { key: '3Y+', label: '3년 이상', count: aging.filter(c => getElapsedMonths(c['충진일']) >= 36).length },
+      { key: '2-3Y', label: '2~3년', count: aging.filter(c => { const m = getElapsedMonths(c['충진일']); return m >= 24 && m < 36; }).length },
+      { key: '1-2Y', label: '1~2년', count: aging.filter(c => { const m = getElapsedMonths(c['충진일']); return m >= 12 && m < 24; }).length },
+      { key: '<1Y', label: '1년 미만', count: aging.filter(c => getElapsedMonths(c['충진일']) < 12).length }
+    ];
+    document.getElementById('ageFilterGrid').innerHTML = ageBuckets.map(b => `
+      <div class="chip-btn ${STATE.filters.age === b.key ? 'active' : ''}" onclick="toggleFilter('age', '${b.key}')">
+        <span class="num">${b.count}통</span>
+        <span class="txt">${b.label}</span>
+      </div>
+    `).join('');
+
+    const typeMap = {};
+    aging.forEach(c => {
+      const baseType = String(c['캐스크종류'] || '기타').split('(')[0].trim();
+      typeMap[baseType] = (typeMap[baseType] || 0) + 1;
+    });
+    document.getElementById('typeFilterWrap').innerHTML = Object.entries(typeMap).map(([t, cnt]) => `
+      <button class="pill-btn ${STATE.filters.type === t ? 'active' : ''}" onclick="toggleFilter('type', '${escapeHtml(t)}')">
+        ${escapeHtml(t)} <b>${cnt}통</b>
+      </button>
+    `).join('');
+
+    const capMap = {};
+    aging.forEach(c => {
+      const cap = String(c['규격용량'] || '').trim();
+      if (!cap) return;
+      const label = cap === '120' ? '120L Quarter Cask' : cap === '200' ? '200L Barrel' : cap === '250' ? '250L Hogshead' : `${cap}L`;
+      capMap[cap] = { label, count: (capMap[cap]?.count || 0) + 1 };
+    });
+    document.getElementById('capFilterWrap').innerHTML = Object.entries(capMap).map(([cap, info]) => `
+      <button class="pill-btn ${STATE.filters.cap === cap ? 'active' : ''}" onclick="toggleFilter('cap', '${cap}')">
+        ${info.label} <b>${info.count}통</b>
+      </button>
+    `).join('');
+  }
+
+  function toggleFilter(group, val) {
+    STATE.filters[group] = STATE.filters[group] === val ? 'ALL' : val;
+    renderDashboard();
+  }
+
+  function renderCaskList() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const st = document.getElementById('statusFilter').value;
+
+    const filtered = STATE.master.filter(c => {
+      const status = c['상태'] || '숙성 중';
+      if (st !== 'ALL' && status !== st) return false;
+
+      const m = getElapsedMonths(c['충진일']);
+      if (STATE.filters.age === '3Y+' && m < 36) return false;
+      if (STATE.filters.age === '2-3Y' && (m < 24 || m >= 36)) return false;
+      if (STATE.filters.age === '1-2Y' && (m < 12 || m >= 24)) return false;
+      if (STATE.filters.age === '<1Y' && m >= 12) return false;
+
+      const baseType = String(c['캐스크종류'] || '기타').split('(')[0].trim();
+      if (STATE.filters.type !== 'ALL' && baseType !== STATE.filters.type) return false;
+
+      if (STATE.filters.cap !== 'ALL' && String(c['규격용량'] || '').trim() !== STATE.filters.cap) return false;
+
+      if (q) {
+        const hay = [c['캐스크번호'], c['법정용기표기'], c['캐스크종류'], c['제조사'], c['현재위치'], c['배치번호']].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const container = document.getElementById('caskListContainer');
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="card" style="text-align:center; color:var(--text-sub); padding:28px;">조건에 맞는 오크통이 없습니다.</div>`;
+      return;
     }
 
-    function renderPublicLanding() {
-      document.getElementById("app").innerHTML = `
-        <div class="card" style="text-align:center; padding:36px 20px;">
-          <div style="font-size:40px; margin-bottom:10px;">🥃</div>
-          <h3 style="margin:0 0 8px 0; color:var(--primary);">오크통 숙성 관리 시스템</h3>
-          <p style="font-size:14px; color:var(--muted); margin:0 0 22px 0;">
-            오크통에 부착된 <b>QR코드를 스캔</b>하면<br>해당 오크통의 상세 내역을 바로 확인할 수 있습니다.<br><br>
-            전체 내역 조회 및 등록·관리는<br>등록된 담당자 로그인 후 이용 가능합니다.
-          </p>
-          <button class="btn btn-primary" style="padding:12px 24px; font-size:15px;" onclick="openLoginModal()">🔐 담당자 로그인</button>
+    container.innerHTML = filtered.map(c => {
+      const est = calcEstimatedMatured(c);
+      const status = c['상태'] || '숙성 중';
+      const ebc = c['현재색도'];
+      const colorBadge = ebc ? `<span class="color-dot" style="background:${ebcToLiquidColor(ebc)}" title="원액 EBC ${ebc}"></span>` : '';
+      const makerBadge = c['제조사'] ? ` · ${escapeHtml(c['제조사'])}` : '';
+      return `
+        <div class="cask-item" onclick="openDetail('${escapeHtml(c['캐스크번호'])}')">
+          <div class="cask-item-top">
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${colorBadge}
+              <span class="cask-id">${escapeHtml(c['캐스크번호'])}</span>
+              ${c['법정용기표기'] ? `<span style="font-size:11px; color:var(--text-sub);">(${escapeHtml(c['법정용기표기'])})</span>` : ''}
+            </div>
+            <span class="badge-status ${status !== '숙성 중' ? 'done' : ''}">${escapeHtml(status)}</span>
+          </div>
+          <div class="cask-meta">
+            ${escapeHtml(c['캐스크종류'] || '-')}${makerBadge} · ${c['규격용량'] || '-'}L · <b>${est.months}개월 경과</b> · 📍 ${escapeHtml(c['현재위치'] || '-')}
+          </div>
+          <div class="cask-bottom">
+            <span>추정 <b>${Math.round(est.maturedL).toLocaleString()} L</b> (약 ${est.bottles}병)</span>
+            <span>도수 <b>${est.abv ? est.abv + '%' : '-'}</b>${ebc ? ` · EBC <b>${ebc}</b>` : ''}</span>
+          </div>
         </div>
       `;
-    }
+    }).join('');
+  }
 
-    function formatDateWithDay(dateStr) {
-      if (!dateStr) return "-";
-      const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (!match) return dateStr;
-      const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-      const days = ["일", "월", "화", "수", "목", "금", "토"];
-      return `${match[1]}-${match[2]}-${match[3]} (${days[d.getDay()]})`;
-    }
+  /* ==================== 5. 상세 보기 렌더링 ==================== */
+  function openDetail(caskId) {
+    STATE.selectedCaskId = caskId;
+    STATE.legalExpanded = false;
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('detailView').classList.remove('hidden');
+    window.scrollTo(0, 0);
+    renderDetail(caskId);
+  }
 
-    function getAgingDays(fillDateStr) {
-      if (!fillDateStr) return null;
-      const start = new Date(fillDateStr);
-      if (isNaN(start)) return null;
-      return Math.floor((new Date() - start) / (1000 * 60 * 60 * 24));
-    }
+  function toggleLegalAccordion() {
+    STATE.legalExpanded = !STATE.legalExpanded;
+    renderDetail(STATE.selectedCaskId);
+  }
 
-    function calcAging(fillDateStr) {
-      const diffDays = getAgingDays(fillDateStr);
-      if (diffDays === null) return "충진일 미입력";
-      if (diffDays < 0) return `충진 예정 (${Math.abs(diffDays)}일 후)`;
-      const years = Math.floor(diffDays / 365);
-      const months = Math.floor((diffDays % 365) / 30);
-      return `숙성 경과: ${years > 0 ? years + "년 " : ""}${months}개월 (총 ${diffDays}일)`;
-    }
+  function buildMergedLogs(caskId) {
+    const id = String(caskId).trim();
+    const baseLogs = STATE.log
+      .filter(l => String(l['캐스크번호']).trim() === id)
+      .map(l => ({ ...l }));
 
-    function getAgeBucket(fillDateStr) {
-      const days = getAgingDays(fillDateStr);
-      if (days === null || days < 0) return "none";
-      if (days >= 1095) return "3y";
-      if (days >= 730) return "2y";
-      if (days >= 365) return "1y";
-      return "0y";
-    }
-
-    function calcCaskMetrics(c, overrideAbv = null) {
-      const initWeight = parseFloat(c.initWeight) || 0;
-      const initVolL = initWeight > 0 ? initWeight / 0.9 : 0;
-      const days = getAgingDays(c.fillDate);
-      const elapsedMonths = days !== null && days > 0 ? days / 30.4375 : 0;
-
-      const estMaturedL = initVolL > 0
-        ? initVolL * 0.96 * Math.pow(1 - 0.0067, elapsedMonths)
-        : 0;
-
-      const abvVal = parseFloat(overrideAbv || c.latestAbv || c.initAbv);
-      const effectiveAbv = !isNaN(abvVal) && abvVal > 0 ? abvVal : 0;
-      const estBottles = estMaturedL > 0 ? Math.floor(estMaturedL / 0.7) : 0;
-
-      return { initVolL, estMaturedL, effectiveAbv, estBottles, days };
-    }
-
-    function summarizeMaturation(casks) {
-      let totalInitL = 0;
-      let totalMaturedL = 0;
-      let totalAlcoholL = 0;
-      let volWithAbv = 0;
-
-      casks.forEach(c => {
-        const m = calcCaskMetrics(c);
-        totalInitL += m.initVolL;
-        totalMaturedL += m.estMaturedL;
-        if (m.estMaturedL > 0 && m.effectiveAbv > 0) {
-          totalAlcoholL += m.estMaturedL * m.effectiveAbv;
-          volWithAbv += m.estMaturedL;
-        }
-      });
-
-      const avgAbv = volWithAbv > 0 ? totalAlcoholL / volWithAbv : 0;
-      const totalBottles = totalMaturedL > 0 ? Math.floor(totalMaturedL / 0.7) : 0;
-
-      return { totalInitL, totalMaturedL, avgAbv, totalBottles };
-    }
-
-    function getBaseCaskType(typeStr) {
-      if (!typeStr) return "미지정";
-      return String(typeStr).split("(")[0].trim() || "미지정";
-    }
-
-    function getCapCategory(capStr) {
-      const n = parseFloat(capStr);
-      if (isNaN(n) || n <= 0) return { key: "none", label: "용량 미지정" };
-      const intVal = Math.floor(n);
-      if (intVal === 120) return { key: "120", label: "120L Quarter Cask" };
-      if (intVal === 200) return { key: "200", label: "200L Barrel" };
-      if (intVal === 250) return { key: "250", label: "250L Hogshead" };
-      return { key: String(intVal), label: `${intVal}L` };
-    }
-
-    function formatLegalCapacity(capStr) {
-      const n = parseFloat(capStr);
-      if (isNaN(n)) return "-";
-      return n >= 10 ? `${Math.floor(n)} L` : `${n} L`;
-    }
-
-    function toggleDashFilter(kind, value, label) {
-      if (dashFilter && dashFilter.kind === kind && dashFilter.value === value) {
-        dashFilter = null;
-      } else {
-        dashFilter = { kind, value, label };
+    // GC 시트에 직접 입력된 과거 데이터가 Log에 중복 없으면 타임라인에 자동 합산 표시
+    const gcRows = STATE.gc.filter(g => String(g['캐스크번호']).trim() === id);
+    gcRows.forEach(g => {
+      const dateStr = String(g['분석일'] || '').trim();
+      const existsInLog = baseLogs.some(l => l['작업유형'] === 'GC 분석결과' && String(l['기록일시'] || '').startsWith(dateStr));
+      if (!existsInLog) {
+        const label = g['구분'] || (String(g['Control여부']).toUpperCase() === 'TRUE' ? 'Control' : `${g['경과개월'] || 0}개월`);
+        const extra = [];
+        if (g['도수']) extra.push(`도수 ${g['도수']}%`);
+        if (g['색도EBC']) extra.push(`색도 EBC ${g['색도EBC']}`);
+        if (g['pH']) extra.push(`pH ${g['pH']}`);
+        baseLogs.push({
+          기록일시: dateStr,
+          캐스크번호: id,
+          작업유형: 'GC 분석결과',
+          담당자: g['담당자'] || '',
+          색도EBC: g['색도EBC'] || '',
+          메모: `GC 분석 (${label}, Total ${g['Total'] || '-'} ppm)` + (extra.length ? ` · ${extra.join(' · ')}` : ''),
+          사진URL: ''
+        });
       }
-      renderList(false);
+    });
+
+    return baseLogs.sort((a, b) => String(b['기록일시']).localeCompare(String(a['기록일시'])));
+  }
+
+  function renderDetail(caskId) {
+    const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(caskId).trim());
+    if (!cask) return;
+
+    const est = calcEstimatedMatured(cask);
+    const status = cask['상태'] || '숙성 중';
+    const ebc = cask['현재색도'];
+    const abs = cask['현재흡광도'];
+    const initAbv = cask['초기도수'] || '-';
+    const initLiqW = parseFloat(cask['초기주입중량']) || 0;
+    const curGrossW = parseFloat(cask['현재중량']) || 0;
+
+    // 중량 요약 (초기 순수 원액 중량과 숙성고 총중량 계근을 구분하여 안전하게 표기)
+    let weightSummary = '-';
+    if (initLiqW > 0 && curGrossW > 0) {
+      weightSummary = `최근 총중량 ${curGrossW}kg (초기원액 ${initLiqW}kg)`;
+    } else if (curGrossW > 0) {
+      weightSummary = `최근 총중량 ${curGrossW}kg`;
+    } else if (initLiqW > 0) {
+      weightSummary = `초기원액 ${initLiqW}kg (계근 전)`;
     }
 
-    function clearDashFilter() {
-      dashFilter = null;
-      renderList(false);
+    const caskLogs = buildMergedLogs(caskId);
+    const gcSectionHtml = buildGcSectionHtml(cask, caskLogs);
+    const makerLine = cask['제조사'] ? ` · ${escapeHtml(cask['제조사'])}` : '';
+    const photoUrl = String(cask['사진URL'] || '').trim();
+
+    document.getElementById('detailContent').innerHTML = `
+      <!-- 상단 타이틀 + 숙성중 배지 + 작업추가/정보수정 -->
+      <div class="detail-title-row">
+        <div class="detail-title-left">
+          <h2>${escapeHtml(cask['캐스크번호'])}</h2>
+          <span class="badge-status ${status !== '숙성 중' ? 'done' : ''}">${escapeHtml(status)}</span>
+        </div>
+        <div class="detail-actions">
+          <button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button>
+          <button class="btn-act-edit" onclick="openEditModal()">⚙️ 정보수정</button>
+        </div>
+      </div>
+
+      <!-- 상단 요약 히어로 카드 (충진일 두 번째 줄 분리) -->
+      <div class="hero-card">
+        <div class="hero-spec-1">${escapeHtml(cask['캐스크종류'] || '-')}${makerLine} · ${cask['규격용량'] || '-'}L</div>
+        <div class="hero-spec-2">충진일: ${escapeHtml(cask['충진일'] || '-')} (${est.months}개월 경과)</div>
+        <div class="hero-metrics">
+          <div>
+            <div class="hm-label">초기 주입량</div>
+            <div class="hm-val">${est.initVol ? est.initVol.toFixed(1) + ' L' : '-'}</div>
+            <div class="hm-sub">도수 ${initAbv}%</div>
+          </div>
+          <div>
+            <div class="hm-label">현재 추정 숙성량</div>
+            <div class="hm-val">${est.maturedL.toFixed(1)} L</div>
+            <div class="hm-sub">약 ${est.bottles}병</div>
+          </div>
+          <div>
+            <div class="hm-label">최신 색도 (원액)</div>
+            <div class="hm-val">
+              ${ebc ? `<span class="color-dot" style="background:${ebcToLiquidColor(ebc)}"></span>EBC ${ebc}` : '-'}
+            </div>
+            <div class="hm-sub">${abs ? 'Abs ' + abs : '도수 ' + (est.abv ? est.abv + '%' : '-')}</div>
+          </div>
+        </div>
+        <div class="hero-note">※ 흡습 4% 및 월 증발 0.67% 반영, 최종도수 및 700ml 병 기준</div>
+      </div>
+
+      <!-- 1줄 접이식 용기측정부 법정 표기사항 -->
+      <div class="accordion-card">
+        <div class="accordion-header" onclick="toggleLegalAccordion()">
+          <span>📋 용기측정부 법정 표기사항 · ${escapeHtml(cask['법정용기표기'] || '미등록')}</span>
+          <span>${STATE.legalExpanded ? '▴' : '▾'}</span>
+        </div>
+        ${STATE.legalExpanded ? `
+          <div class="accordion-body">
+            <div><div class="kv-label">법정 용기표기</div><div class="kv-val">${escapeHtml(cask['법정용기표기'] || '-')}</div></div>
+            <div><div class="kv-label">용도구분</div><div class="kv-val">${escapeHtml(cask['용도구분'] || '저장용(숙성)')}</div></div>
+            <div><div class="kv-label">검정연월일</div><div class="kv-val">${escapeHtml(cask['검정연월일'] || '-')}</div></div>
+            <div><div class="kv-label">측정방법</div><div class="kv-val">${escapeHtml(cask['측정방법'] || '-')}</div></div>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- 기본 정보 및 현재위치 -->
+      <div class="card">
+        <div class="card-title"><span>📍 기본 정보 및 현재위치</span></div>
+        <div class="info-grid">
+          <div><div class="kv-label">현재위치</div><div class="kv-val">${escapeHtml(cask['현재위치'] || '-')}</div></div>
+          <div><div class="kv-label">배치번호</div><div class="kv-val">${escapeHtml(cask['배치번호'] || '-')}</div></div>
+          <div><div class="kv-label">제조사</div><div class="kv-val">${escapeHtml(cask['제조사'] || '-')}</div></div>
+          <div><div class="kv-label">최신 도수 (증류 후)</div><div class="kv-val">${est.abv ? est.abv + '%' : '-'}</div></div>
+          <div class="info-full"><div class="kv-label">중량 정보</div><div class="kv-val">${weightSummary}</div></div>
+          <div class="info-full"><div class="kv-label">비고</div><div class="kv-val" style="font-weight:500;">${escapeHtml(cask['비고'] || '-')}</div></div>
+          ${photoUrl ? `
+            <div class="info-full">
+              <div class="kv-label">오크통 대표 사진</div>
+              <a href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener">
+                <img src="${escapeHtml(photoUrl)}" class="photo-thumb" alt="오크통 사진" />
+              </a>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+
+      <!-- 현재위치 하단: GC trend check (36.5% 자동 환산 · 역산 근접 매칭 최대 3개) -->
+      ${gcSectionHtml}
+
+      <!-- 작업 및 측정 이력 -->
+      <div class="card">
+        <div class="card-title"><span>🗂️ 작업 및 측정 이력 (${caskLogs.length}건)</span></div>
+        ${caskLogs.length === 0 ? `<div style="color:var(--text-sub); font-size:12.5px;">등록된 작업 이력이 없습니다.</div>` :
+          caskLogs.map(l => {
+            const dot = l['색도EBC'] ? `<span class="color-dot" style="background:${ebcToLiquidColor(l['색도EBC'])}"></span>` : '';
+            const lPhoto = String(l['사진URL'] || '').trim();
+            return `
+              <div class="log-item">
+                <div class="log-top">
+                  <div><span class="log-type">${escapeHtml(l['작업유형'])}</span><b>${escapeHtml(l['담당자'] || '')}</b></div>
+                  <span>${escapeHtml(l['기록일시'] || '')}</span>
+                </div>
+                <div class="log-body">${dot}<span>${escapeHtml(l['메모'] || '')}</span></div>
+                ${lPhoto ? `<a href="${escapeHtml(lPhoto)}" target="_blank" rel="noopener" class="log-photo-link">📷 첨부 현장 사진 보기 ↗</a>` : ''}
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+    `;
+  }
+
+  /* ==================== 6. GC trend check (36.5% 자동 환산 + 역산 근접 매칭 최대 3개) ==================== */
+  function selectGcDisplaySeries(cask, caskLogs) {
+    const raw = STATE.gc.filter(g => String(g['캐스크번호']).trim() === String(cask['캐스크번호']).trim());
+    if (raw.length === 0) return [];
+
+    const parsed = raw.map(r => {
+      const isCtrl = String(r['Control여부']).toUpperCase() === 'TRUE' || String(r['구분']).trim() === 'Control';
+      const months = isCtrl ? 0 : (parseInt(r['경과개월'], 10) || 0);
+
+      let abv = parseFloat(r['도수']);
+      let rawEbc = parseFloat(r['색도EBC']);
+      let ph = r['pH'];
+
+      if (isCtrl) {
+        if (isNaN(abv)) abv = parseFloat(cask['초기도수']);
+        if (isNaN(rawEbc)) rawEbc = 0.1;
+      } else if (isNaN(abv) || isNaN(rawEbc) || !ph) {
+        const samplings = caskLogs.filter(l => l['작업유형'] === '샘플링');
+        if (samplings.length > 0) {
+          const gcDate = new Date(r['분석일']);
+          let best = samplings[0];
+          let minDiff = Infinity;
+          samplings.forEach(s => {
+            const d = Math.abs(new Date(String(s['기록일시']).slice(0, 10)) - gcDate);
+            if (!isNaN(d) && d < minDiff) { minDiff = d; best = s; }
+          });
+          if (isNaN(abv) && best['측정도수']) abv = parseFloat(best['측정도수']);
+          if (isNaN(rawEbc) && best['색도EBC']) rawEbc = parseFloat(best['색도EBC']);
+          if (!ph && best['pH']) ph = best['pH'];
+        }
+        if (isNaN(abv)) abv = parseFloat(cask['현재도수']) || parseFloat(cask['초기도수']);
+        if (isNaN(rawEbc)) rawEbc = parseFloat(cask['현재색도']);
+      }
+
+      // 36.5% 표준 도수 비례 환산 계수
+      const factor = (!isNaN(abv) && abv > 0) ? (36.5 / abv) : 1;
+      const values365 = GC_COMPOUNDS.map(c => round1((parseFloat(r[c.key]) || 0) * factor));
+      const total365 = round1(values365.reduce((a, b) => a + b, 0));
+      const ebc365 = !isNaN(rawEbc) ? round1(rawEbc * factor) : null;
+
+      return {
+        label: isCtrl ? 'Control' : (r['구분'] || `${months}개월`),
+        isControl: isCtrl,
+        months,
+        values: values365,
+        total: total365.toFixed(1),
+        abv: !isNaN(abv) ? abv : '-',
+        ebc365: ebc365 !== null ? ebc365.toFixed(1) : '-',
+        ebcNum: ebc365,
+        ph: ph || '-'
+      };
+    });
+
+    const controlItem = parsed.find(p => p.isControl) || null;
+    const agedItems = parsed.filter(p => !p.isControl).sort((a, b) => a.months - b.months);
+
+    let chosenAged = [];
+    if (agedItems.length === 1) {
+      chosenAged = [agedItems[0]];
+    } else if (agedItems.length >= 2) {
+      const latest = agedItems[agedItems.length - 1];
+      if (latest.months < 12) {
+        chosenAged = [latest];
+      } else {
+        const step = latest.months >= 72 ? 36 : latest.months >= 48 ? 24 : 12;
+        const target = latest.months - step;
+        const candidates = agedItems.slice(0, -1);
+        let closest = candidates[0];
+        let minDiff = Math.abs(closest.months - target);
+        candidates.forEach(c => {
+          const diff = Math.abs(c.months - target);
+          if (diff < minDiff) { minDiff = diff; closest = c; }
+        });
+        chosenAged = [closest, latest];
+      }
     }
 
-    function renderList(isSyncing = false) {
-      const prevSearch = document.getElementById("searchInput") ? document.getElementById("searchInput").value : "";
-      const prevStatus = document.getElementById("statusFilter") ? document.getElementById("statusFilter").value : "";
+    return controlItem ? [controlItem, ...chosenAged] : chosenAged;
+  }
 
-      const agingCasks = allCasks.filter(c => c.status === "숙성 중");
-      const mature3YCasks = agingCasks.filter(c => getAgeBucket(c.fillDate) === "3y");
+  function buildGcSectionHtml(cask, caskLogs) {
+    const series = selectGcDisplaySeries(cask, caskLogs);
+    if (series.length === 0) return '';
 
-      const totalAgingVolume = agingCasks.reduce((sum, c) => sum + (parseFloat(c.capacity) || 0), 0);
-      const allYield = summarizeMaturation(agingCasks);
-      const mature3YYield = summarizeMaturation(mature3YCasks);
+    const caskPrefix = escapeHtml(cask['캐스크번호']);
+    const linePalette = ['#16a34a', '#7c3aed', '#0284c7'];
 
-      const ageCounts = { "3y": 0, "2y": 0, "1y": 0, "0y": 0 };
-      agingCasks.forEach(c => {
-        const b = getAgeBucket(c.fillDate);
-        if (ageCounts[b] !== undefined) ageCounts[b]++;
-      });
+    const stepCardsHtml = series.map((s, idx) => {
+      const isLatest = idx === series.length - 1 && !s.isControl;
+      const tagBg = s.isControl ? '#ffedd5' : idx === 1 ? '#dcfce7' : '#ede9fe';
+      const tagColor = s.isControl ? '#9a3412' : idx === 1 ? '#166534' : '#5b21b6';
+      const dotHtml = s.ebcNum !== null ? `<span class="color-dot" style="background:${ebcToLiquidColor(s.ebcNum)}"></span>` : '';
+      return `
+        <div class="gc-step-card ${isLatest ? 'latest' : ''}">
+          <span class="gc-step-tag" style="background:${tagBg}; color:${tagColor};">${escapeHtml(s.label)}</span>
+          <div class="gc-step-ebc">${dotHtml}<span>EBC ${escapeHtml(String(s.ebc365))}</span></div>
+          <div class="gc-step-sub">원액 <b>${escapeHtml(String(s.abv))}%</b><br/>pH <b>${escapeHtml(String(s.ph))}</b></div>
+        </div>
+      `;
+    }).join('');
 
-      const typeMap = new Map();
-      agingCasks.forEach(c => {
-        const base = getBaseCaskType(c.type);
-        const normKey = base.toLowerCase();
-        if (!typeMap.has(normKey)) {
-          typeMap.set(normKey, { key: normKey, label: base, count: 0 });
-        }
-        typeMap.get(normKey).count++;
-      });
-      const typeList = Array.from(typeMap.values()).sort((a, b) => b.count - a.count);
+    const svgHtml = buildGcSvgChart(series, caskPrefix, linePalette);
 
-      const capMap = new Map();
-      agingCasks.forEach(c => {
-        const info = getCapCategory(c.capacity);
-        if (!capMap.has(info.key)) {
-          capMap.set(info.key, { key: info.key, label: info.label, count: 0 });
-        }
-        capMap.get(info.key).count++;
-      });
-      const capList = Array.from(capMap.values()).sort((a, b) => Number(a.key) - Number(b.key));
+    const tableRowsHtml = series.map((s, idx) => {
+      const dotColor = s.isControl ? '#c2410c' : linePalette[(idx - (series[0].isControl ? 1 : 0)) % linePalette.length];
+      return `
+        <tr>
+          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};margin-right:5px;"></span>${caskPrefix} ${escapeHtml(s.label)}</td>
+          ${s.values.map(v => `<td>${v.toFixed(1)}</td>`).join('')}
+          <td style="font-weight:800; color:var(--oak-dark);">${s.total}</td>
+        </tr>
+      `;
+    }).join('');
 
-      const ageItems = [
-        { val: "3y", label: "3년 이상", count: ageCounts["3y"], mature: true },
-        { val: "2y", label: "2~3년", count: ageCounts["2y"], mature: false },
-        { val: "1y", label: "1~2년", count: ageCounts["1y"], mature: false },
-        { val: "0y", label: "1년 미만", count: ageCounts["0y"], mature: false }
-      ];
+    window.__CURRENT_GC_SERIES = series;
 
-      const is3YActive = dashFilter && dashFilter.kind === "age" && dashFilter.value === "3y";
-
-      document.getElementById("app").innerHTML = `
-        <div class="sync-bar">
-          <span>${isSyncing ? "⏳ 최신 데이터 동기화 중..." : "✅ 최신 상태"}</span>
-          <span style="cursor:pointer; font-weight:700; color:var(--primary);" onclick="init(false, true)">🔄 새로고침</span>
+    return `
+      <div class="card">
+        <div class="card-title">
+          <span>🧪 GC trend check</span>
+          <span style="font-size:11px; color:var(--oak-main); font-weight:700;">[36.5% 환산 기준 · ppm]</span>
         </div>
 
-        <div class="stats">
-          <div class="stat-box">
-            <div class="stat-num">${allCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
-            <div class="stat-label">전체 등록 오크통</div>
-            ${totalAgingVolume > 0 ? `<div style="font-size:11.5px; color:var(--muted); font-weight:600; margin-top:3px;">총 체적 ${Math.floor(totalAgingVolume).toLocaleString()} L</div>` : ""}
-          </div>
-          <div class="stat-box">
-            <div class="stat-num">${agingCasks.length}<span style="font-size:14px; font-weight:700;"> 통</span></div>
-            <div class="stat-label">현재 숙성 중</div>
-            ${allYield.totalInitL > 0 ? `<div style="font-size:11.5px; color:var(--accent); font-weight:700; margin-top:3px;">초기 주입량 ${Math.round(allYield.totalInitL).toLocaleString()} L</div>` : ""}
-          </div>
+        <div class="gc-steps cols-${series.length}">
+          ${stepCardsHtml}
         </div>
 
-        <div class="yield-grid">
-          <div class="yield-box">
-            <div class="yield-title">🥃 전체 추정 숙성량</div>
-            <div class="yield-main">${Math.round(allYield.totalMaturedL).toLocaleString()} L <span style="font-weight:700; color:#475569;">(약 ${allYield.totalBottles.toLocaleString()}병)</span></div>
-            <div class="yield-sub">Cask strength (약 ${allYield.avgAbv > 0 ? allYield.avgAbv.toFixed(1) + "%" : "-"})</div>
-          </div>
-          <div class="yield-box mature ${is3YActive ? "active" : ""}" onclick="toggleDashFilter('age', '3y', '숙성기간: 3년 이상')">
-            <div class="yield-title">⭐ 3년 이상 추정 숙성량 (${mature3YCasks.length}통)</div>
-            <div class="yield-main">${Math.round(mature3YYield.totalMaturedL).toLocaleString()} L <span style="font-weight:700; color:#92400e;">(약 ${mature3YYield.totalBottles.toLocaleString()}병)</span></div>
-            <div class="yield-sub">Cask strength (약 ${mature3YYield.avgAbv > 0 ? mature3YYield.avgAbv.toFixed(1) + "%" : "-"})</div>
-          </div>
-        </div>
-        <div class="yield-note">※ 흡습 4% 및 월 증발 0.67% 반영, 최종도수 및 700ml 병 기준</div>
-
-        <div class="dash-card" id="dashboardArea">
-          <div class="dash-header">
-            <span>📊 숙성 현황 한눈에 보기 (숙성 중 기준)</span>
-            <span style="font-size:11px; color:var(--muted); font-weight:600;">항목 터치 시 필터링</span>
-          </div>
-
-          <div class="dash-sec-title">⏳ 숙성 경과 기간별</div>
-          <div class="age-grid">
-            ${ageItems.map(item => {
-              const isActive = dashFilter && dashFilter.kind === "age" && dashFilter.value === item.val;
-              return `
-                <div class="age-box ${item.mature ? "mature" : ""} ${isActive ? "active" : ""}"
-                     data-kind="age" data-val="${item.val}" data-label="숙성기간: ${item.label}">
-                  <div class="age-num">${item.count}<span style="font-size:11px;">통</span></div>
-                  <div class="age-lbl">${item.label}</div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-
-          <div class="dash-sec-title">🛢 캐스크 타입별</div>
-          <div class="chip-wrap">
-            ${typeList.map(t => {
-              const isActive = dashFilter && dashFilter.kind === "type" && dashFilter.value === t.key;
-              return `
-                <div class="dash-chip ${isActive ? "active" : ""}"
-                     data-kind="type" data-val="${escapeHtml(t.key)}" data-label="타입: ${escapeHtml(t.label)}">
-                  <span>${escapeHtml(t.label)}</span>
-                  <b>${t.count}통</b>
-                </div>
-              `;
-            }).join("")}
-          </div>
-
-          <div class="dash-sec-title">📏 규격·용량별</div>
-          <div class="chip-wrap">
-            ${capList.map(cp => {
-              const isActive = dashFilter && dashFilter.kind === "cap" && dashFilter.value === cp.key;
-              return `
-                <div class="dash-chip ${isActive ? "active" : ""}"
-                     data-kind="cap" data-val="${escapeHtml(cp.key)}" data-label="규격: ${escapeHtml(cp.label)}">
-                  <span>${escapeHtml(cp.label)}</span>
-                  <b>${cp.count}통</b>
-                </div>
-              `;
-            }).join("")}
-          </div>
+        <div class="chart-box">
+          <div id="gcTooltipBox" class="gc-tooltip hidden" onclick="this.classList.add('hidden')"></div>
+          ${svgHtml}
         </div>
 
-        ${dashFilter ? `
-          <div class="active-filter-bar">
-            <span>🔍 대시보드 필터: ${escapeHtml(dashFilter.label)}</span>
-            <span style="cursor:pointer; text-decoration:underline;" onclick="clearDashFilter()">필터 해제 ✕</span>
-          </div>
-        ` : ""}
+        <div class="table-scroll">
+          <table class="gc-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                ${GC_COMPOUNDS.map(c => `<th>${c.key}</th>`).join('')}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
 
-        <div class="search-bar">
-          <input type="text" id="searchInput" value="${escapeHtml(prevSearch)}" placeholder="번호, 법정표기, 종류, 위치 검색..." oninput="filterList()">
-          <select id="statusFilter" onchange="filterList()">
-            <option value="" ${prevStatus === "" ? "selected" : ""}>전체 상태</option>
-            <option value="숙성 중" ${prevStatus === "숙성 중" ? "selected" : ""}>숙성 중</option>
-            <option value="병입 완료" ${prevStatus === "병입 완료" ? "selected" : ""}>병입 완료</option>
-            <option value="이동" ${prevStatus === "이동" ? "selected" : ""}>이동</option>
-            <option value="기타" ${prevStatus === "기타" ? "selected" : ""}>기타</option>
+  function buildGcSvgChart(series, caskPrefix, linePalette) {
+    const W = 440, H = 205;
+    const padL = 36, padR = 12, padT = 14, padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let maxVal = 50;
+    series.forEach(s => s.values.forEach(v => { if (v > maxVal) maxVal = v; }));
+    const stepUnit = maxVal <= 200 ? 50 : maxVal <= 600 ? 150 : 300;
+    const yMax = Math.ceil(maxVal / stepUnit) * stepUnit || 100;
+    const yTicks = [0, Math.round(yMax * 0.25), Math.round(yMax * 0.5), Math.round(yMax * 0.75), yMax];
+
+    const colW = plotW / GC_COMPOUNDS.length;
+    const getX = i => padL + colW * (i + 0.5);
+    const getY = v => padT + plotH - (v / yMax) * plotH;
+
+    const gridSvg = yTicks.map(t => {
+      const y = getY(t);
+      return `
+        <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-dasharray="${t === 0 ? '' : '3,3'}" stroke-width="1"/>
+        <text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="9" fill="#9ca3af">${t}</text>
+      `;
+    }).join('');
+
+    const xLabelsSvg = GC_COMPOUNDS.map((c, i) => `
+      <text x="${getX(i)}" y="${H - 7}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#4b5563">${c.short}</text>
+    `).join('');
+
+    let barsSvg = '';
+    const ctrl = series.find(s => s.isControl);
+    if (ctrl) {
+      const barW = Math.min(22, colW * 0.44);
+      barsSvg = ctrl.values.map((v, i) => {
+        const x = getX(i) - barW / 2;
+        const y = getY(v);
+        const h = Math.max(2, padT + plotH - y);
+        return `
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3.5" fill="url(#oakBarGrad)" />
+          <rect x="${x}" y="${y}" width="${barW}" height="${Math.min(3, h)}" rx="2" fill="rgba(255,255,255,0.35)" />
+        `;
+      }).join('');
+    }
+
+    const agedList = series.filter(s => !s.isControl);
+    const linesSvg = agedList.map((s, idx) => {
+      const color = linePalette[idx % linePalette.length];
+      const pts = s.values.map((v, i) => ({ x: getX(i), y: getY(v) }));
+      const pathD = buildSmoothPath(pts);
+      const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.4" fill="#fff" stroke="${color}" stroke-width="2.2" />`).join('');
+      return `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" />${dots}`;
+    }).join('');
+
+    const hitSvg = GC_COMPOUNDS.map((c, i) => `
+      <rect x="${padL + colW * i}" y="${padT}" width="${colW}" height="${plotH}" fill="transparent" style="cursor:pointer" onclick="showGcTooltip(${i})" />
+    `).join('');
+
+    const legendHtml = series.map((s, idx) => {
+      if (s.isControl) {
+        return `<span class="gc-legend-item"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:linear-gradient(180deg,#d97706,#9a3412);"></span>${caskPrefix} ${escapeHtml(s.label)}</span>`;
+      }
+      const cIdx = idx - (series[0].isControl ? 1 : 0);
+      const color = linePalette[cIdx % linePalette.length];
+      return `<span class="gc-legend-item"><span style="display:inline-block;width:12px;height:2.5px;background:${color};border-radius:2px;"></span>${caskPrefix} ${escapeHtml(s.label)}</span>`;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+        <defs>
+          <linearGradient id="oakBarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e07a38" />
+            <stop offset="55%" stop-color="#b45309" />
+            <stop offset="100%" stop-color="#7c2d12" />
+          </linearGradient>
+        </defs>
+        ${gridSvg}
+        ${barsSvg}
+        ${linesSvg}
+        ${xLabelsSvg}
+        ${hitSvg}
+      </svg>
+      <div class="gc-legend">${legendHtml}</div>
+    `;
+  }
+
+  function buildSmoothPath(pts) {
+    if (pts.length === 0) return '';
+    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i === 0 ? i : i - 1];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function showGcTooltip(compIdx) {
+    const series = window.__CURRENT_GC_SERIES || [];
+    if (!series.length) return;
+    const comp = GC_COMPOUNDS[compIdx];
+    const ctrl = series.find(s => s.isControl);
+    const ctrlVal = ctrl ? ctrl.values[compIdx] : null;
+
+    const lines = series.map(s => {
+      const val = s.values[compIdx];
+      let pctText = '';
+      if (!s.isControl && ctrlVal && ctrlVal > 0) {
+        const diffPct = Math.round(((val - ctrlVal) / ctrlVal) * 100);
+        pctText = ` (${diffPct >= 0 ? '+' : ''}${diffPct}%)`;
+      }
+      return `<div style="display:flex;justify-content:space-between;gap:10px;margin-top:3px;">
+        <span style="opacity:0.85;">${escapeHtml(s.label)}</span>
+        <b>${val.toFixed(1)} ppm${pctText}</b>
+      </div>`;
+    }).join('');
+
+    const box = document.getElementById('gcTooltipBox');
+    box.innerHTML = `<div style="font-weight:800;border-bottom:1px solid rgba(255,255,255,0.2);padding-bottom:3px;margin-bottom:3px;">${comp.key} <span style="font-weight:400;font-size:10px;opacity:0.7;">(36.5% 기준)</span></div>${lines}`;
+    box.classList.remove('hidden');
+  }
+
+  /* ==================== 7. 모달 1: + 작업추가 ==================== */
+  function openWorkModal() {
+    document.getElementById('workModalTitle').textContent = `+ 작업추가 (${STATE.selectedCaskId})`;
+    document.getElementById('pastDateCheck').checked = false;
+    document.getElementById('pastDateBox').classList.add('hidden');
+    document.getElementById('customWorkDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('workMemoInput').value = '';
+    document.getElementById('workPhotoInput').value = '';
+    renderWorkDynamicFields();
+    document.getElementById('workModal').classList.remove('hidden');
+  }
+
+  function togglePastDateInput() {
+    document.getElementById('pastDateBox').classList.toggle('hidden', !document.getElementById('pastDateCheck').checked);
+  }
+
+  function renderWorkDynamicFields() {
+    const type = document.getElementById('workTypeSelect').value;
+    const box = document.getElementById('workDynamicFields');
+    document.getElementById('workMemoLabel').textContent = type === '관능 검사' ? '관능 검사 (테이스팅 노트) *' : '비고 / 메모 (선택)';
+
+    if (type === '중량 측정') {
+      box.innerHTML = `
+        <div class="form-row">
+          <label class="form-label">숙성고 측정 총중량 (kg) *</label>
+          <input type="number" inputmode="decimal" step="0.1" id="f_weight" class="input" placeholder="예: 121.4" oninput="previewWeightLoss()" />
+          <div id="weightPreview" class="preview-banner hidden"></div>
+        </div>
+      `;
+    } else if (type === '샘플링') {
+      box.innerHTML = `
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label class="form-label">도수 - 증류 후 (%)</label>
+            <input type="number" inputmode="decimal" step="0.01" id="f_abv" class="input" placeholder="예: 57.48" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">pH</label>
+            <input type="number" inputmode="decimal" step="0.01" id="f_ph" class="input" placeholder="예: 5.3" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">색도 흡광도 (430nm Abs)</label>
+          <input type="number" inputmode="decimal" step="0.001" id="f_abs" class="input" placeholder="예: 0.904 (입력 시 ×25 EBC 자동환산)" oninput="previewSamplingColor()" />
+          <div id="ebcPreview" class="preview-banner hidden"></div>
+        </div>
+      `;
+    } else if (type === '관능 검사') {
+      box.innerHTML = '';
+    } else if (type === '위치 이동') {
+      box.innerHTML = `
+        <div class="form-row">
+          <label class="form-label">변경 위치 *</label>
+          <input type="text" id="f_location" class="input" placeholder="예: 제2숙성고 B-3" />
+        </div>
+      `;
+    } else if (type === '처리') {
+      box.innerHTML = `
+        <div class="form-row">
+          <label class="form-label">처리 구분 *</label>
+          <select id="f_action" class="select">
+            <option value="병입 완료">병입 완료 (상태 자동 변경)</option>
+            <option value="블렌딩/배팅">블렌딩/배팅 (상태 자동 변경)</option>
+            <option value="폐기/소진">폐기/소진 (상태 자동 변경)</option>
+            <option value="상태 점검/기타">상태 점검/기타 (숙성 중 유지)</option>
           </select>
         </div>
-        <button class="btn btn-primary btn-full" style="margin-bottom:14px;" onclick="openNewCaskModal()">+ 신규 오크통 등록</button>
-        <div id="caskListArea"></div>
       `;
-
-      const dashArea = document.getElementById("dashboardArea");
-      if (dashArea) {
-        dashArea.onclick = (e) => {
-          const target = e.target.closest("[data-kind]");
-          if (!target) return;
-          toggleDashFilter(target.dataset.kind, target.dataset.val, target.dataset.label);
-        };
-      }
-
-      filterList();
+    } else if (type === 'GC 분석결과') {
+      const inputs = GC_COMPOUNDS.map(c => `
+        <div class="form-row" style="margin-bottom:7px;">
+          <label class="form-label" style="font-size:11px;">${c.key} (ppm)</label>
+          <input type="number" inputmode="decimal" step="0.1" id="gc_${c.key}" class="input" placeholder="0.0"
+            onblur="formatOneDecimal(this)" oninput="previewGcTotal()" />
+        </div>
+      `).join('');
+      box.innerHTML = `
+        <div class="form-row">
+          <label class="check-row">
+            <input type="checkbox" id="f_isControl" />
+            <span>Control (충진 전 원액 기준값으로 등록)</span>
+          </label>
+        </div>
+        <div class="form-grid-2">${inputs}</div>
+        <div id="gcTotalBanner" class="preview-banner" style="margin-bottom:10px;">실측 합계 Total: 0.0 ppm (소수점 1자리 자동반올림)</div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--text-sub); margin-bottom:5px;">동시 분석 이화학 수치 (도수 입력 시 36.5% 자동 환산 적용)</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+          <input type="number" inputmode="decimal" step="0.01" id="f_gcAbv" class="input" placeholder="도수(%)" />
+          <input type="number" inputmode="decimal" step="0.001" id="f_gcAbs" class="input" placeholder="430nm Abs" />
+          <input type="number" inputmode="decimal" step="0.01" id="f_gcPh" class="input" placeholder="pH" />
+        </div>
+      `;
     }
+  }
 
-    function filterList() {
-      const q = (document.getElementById("searchInput").value || "").toLowerCase();
-      const st = document.getElementById("statusFilter").value;
-      const filtered = allCasks.filter(c => {
-        const matchText = [c.cask, c.legalLabel, c.type, c.supplier, c.location, c.batch, c.note].join(" ").toLowerCase().includes(q);
-        const matchStatus = !st || c.status === st;
+  function formatOneDecimal(el) {
+    const val = parseFloat(el.value);
+    if (!isNaN(val)) {
+      el.value = round1(val).toFixed(1);
+      previewGcTotal();
+    }
+  }
 
-        let matchDash = true;
-        if (dashFilter) {
-          if (c.status !== "숙성 중") {
-            matchDash = false;
-          } else if (dashFilter.kind === "age") {
-            matchDash = getAgeBucket(c.fillDate) === dashFilter.value;
-          } else if (dashFilter.kind === "type") {
-            matchDash = getBaseCaskType(c.type).toLowerCase() === dashFilter.value;
-          } else if (dashFilter.kind === "cap") {
-            matchDash = getCapCategory(c.capacity).key === dashFilter.value;
-          }
-        }
+  function previewWeightLoss() {
+    const logs = STATE.log
+      .filter(l => String(l['캐스크번호']).trim() === STATE.selectedCaskId && l['작업유형'] === '중량 측정')
+      .sort((a, b) => String(a['기록일시']).localeCompare(String(b['기록일시'])));
+    const firstGross = logs.length > 0 ? parseFloat(logs[0]['측정중량']) : NaN;
+    const curW = parseFloat(document.getElementById('f_weight').value);
+    const el = document.getElementById('weightPreview');
+    if (!isNaN(curW)) {
+      if (!isNaN(firstGross) && firstGross > 0) {
+        const diff = round1(firstGross - curW);
+        el.textContent = `최초 계근(${firstGross}kg) 대비: ${diff >= 0 ? '-' + diff + 'kg 감량' : '+' + Math.abs(diff) + 'kg 증가'}`;
+      } else {
+        el.textContent = `최초 숙성고 총중량 계근값(${round1(curW)}kg)으로 기록됩니다.`;
+      }
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
 
-        return matchText && matchStatus && matchDash;
+  function previewSamplingColor() {
+    const abs = parseFloat(document.getElementById('f_abs').value);
+    const el = document.getElementById('ebcPreview');
+    if (!isNaN(abs) && abs >= 0) {
+      const ebc = round1(abs * 25).toFixed(1);
+      el.innerHTML = `<span class="color-dot" style="background:${ebcToLiquidColor(ebc)}"></span><span>원액 환산 색도: EBC ${ebc}</span>`;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  function previewGcTotal() {
+    let sum = 0;
+    GC_COMPOUNDS.forEach(c => {
+      const v = parseFloat(document.getElementById(`gc_${c.key}`).value);
+      if (!isNaN(v)) sum += round1(v);
+    });
+    document.getElementById('gcTotalBanner').textContent = `실측 합계 Total: ${round1(sum).toFixed(1)} ppm (소수점 1자리 자동반올림)`;
+  }
+
+  async function submitWorkLog() {
+    const workType = document.getElementById('workTypeSelect').value;
+    const data = {
+      캐스크번호: STATE.selectedCaskId,
+      작업유형: workType,
+      isPastDate: document.getElementById('pastDateCheck').checked,
+      customDate: document.getElementById('customWorkDate').value,
+      메모: document.getElementById('workMemoInput').value.trim()
+    };
+
+    if (workType === '중량 측정') {
+      data.측정중량 = document.getElementById('f_weight').value;
+    } else if (workType === '샘플링') {
+      data.측정도수 = document.getElementById('f_abv').value;
+      data.흡광도430 = document.getElementById('f_abs').value;
+      data.pH = document.getElementById('f_ph').value;
+    } else if (workType === '위치 이동') {
+      data.변경위치 = document.getElementById('f_location').value;
+    } else if (workType === '처리') {
+      data.처리구분 = document.getElementById('f_action').value;
+    } else if (workType === 'GC 분석결과') {
+      data.isControl = document.getElementById('f_isControl').checked;
+      GC_COMPOUNDS.forEach(c => {
+        const v = parseFloat(document.getElementById(`gc_${c.key}`).value);
+        data[c.key] = !isNaN(v) ? round1(v) : 0;
       });
+      data.gc도수 = document.getElementById('f_gcAbv').value;
+      data.gc흡광도 = document.getElementById('f_gcAbs').value;
+      data.gcpH = document.getElementById('f_gcPh').value;
+    }
 
-      const area = document.getElementById("caskListArea");
-      if (filtered.length === 0) {
-        area.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">조건에 맞는 오크통이 없습니다.</div>`;
-        return;
+    const btn = document.getElementById('submitWorkBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    try {
+      const photoFile = document.getElementById('workPhotoInput').files[0];
+      if (photoFile) {
+        const compressed = await compressImageFile(photoFile);
+        data.photoBase64 = compressed.base64;
+        data.photoName = photoFile.name;
+        data.photoMime = 'image/jpeg';
       }
 
-      area.innerHTML = filtered.map(c => {
-        const displayAbv = c.latestAbv || c.initAbv || "-";
-        return `
-          <div class="cask-item" onclick="goDetail('${escapeHtml(c.cask)}')">
-            <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
-              ${c.photoUrl ? `<img class="cask-thumb" loading="lazy" src="${escapeHtml(getThumbUrl(c.photoUrl, 'w200'))}" alt="사진">` : ""}
-              <div style="min-width:0;">
-                <div class="cask-id">${escapeHtml(c.cask)}</div>
-                ${c.type ? `<div style="font-size:13px; font-weight:600; color:var(--muted); margin-top:1px;">${escapeHtml(c.type)}</div>` : ""}
-                ${c.legalLabel ? `<div style="font-size:12px; color:#166534; font-weight:700;">🏷 ${escapeHtml(c.legalLabel)}</div>` : ""}
-                <div class="cask-sub">📍 ${escapeHtml(c.location || "위치 미지정")} · 🗓 ${escapeHtml(formatDateWithDay(c.fillDate))} · ${escapeHtml(displayAbv)}%</div>
-              </div>
-            </div>
-            <span class="badge ${c.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(c.status)}</span>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderDetail(data, isSyncing = false) {
-      const logged = isLoggedIn();
-      const auth = getAuth();
-
-      if (!data.found) {
-        document.getElementById("app").innerHTML = `
-          <div class="card" style="text-align:center;">
-            <h3>${escapeHtml(data.cask)}</h3>
-            <p style="color:var(--muted);">등록되지 않은 캐스크 번호입니다.</p>
-            ${logged ? `
-              <button class="btn btn-outline" onclick="goList()">← 전체 목록으로</button>
-              <button class="btn btn-primary" style="margin-left:8px;" onclick="openNewCaskModal('${escapeHtml(data.cask)}')">이 번호로 신규 등록</button>
-            ` : ""}
-          </div>
-        `;
-        return;
-      }
-
-      const m = data.master;
-      const logs = data.logs || [];
-      const latestLogWithAbv = logs.find(l => parseFloat(l.abv) > 0);
-      const latestAbv = latestLogWithAbv ? latestLogWithAbv.abv : m.latestAbv;
-      const metrics = calcCaskMetrics(m, latestAbv);
-
-      document.getElementById("app").innerHTML = `
-        ${logged ? `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <button class="btn btn-outline btn-sm" onclick="goList()">← 전체 목록</button>
-          <span style="font-size:11px; color:var(--muted);">${isSyncing ? "⏳ 동기화 중..." : ""}</span>
-          <button class="btn btn-primary btn-sm" onclick="showQr()">🏷 법정표기 QR라벨</button>
-        </div>
-        ` : ""}
-
-        <div class="card">
-          <div class="card-title">
-            <span style="font-size:20px; color:var(--primary);">${escapeHtml(m.cask)}</span>
-            <span class="badge ${m.status !== '숙성 중' ? 'badge-done' : ''}">${escapeHtml(m.status)}</span>
-          </div>
-          <div class="aging-banner">
-            <div>${calcAging(m.fillDate)}</div>
-            ${metrics.estMaturedL > 0 ? `
-              <div class="aging-sub-banner">
-                추정 숙성량: ${metrics.estMaturedL.toFixed(1)} L · Cask strength (약 ${metrics.effectiveAbv > 0 ? metrics.effectiveAbv.toFixed(1) + "%" : "-"}, ${metrics.estBottles.toLocaleString()}병)
-              </div>
-            ` : ""}
-          </div>
-
-          ${m.photoUrl ? `<img class="cask-hero-photo" src="${escapeHtml(getThumbUrl(m.photoUrl, 'w1000'))}" alt="오크통 사진" onclick="openZoom('${escapeHtml(m.photoUrl)}')">` : ""}
-
-          <div class="legal-box">
-            <div class="legal-header">
-              <span>📋 용기측정부 법정 표기사항 (고시 제4조)</span>
-              <span class="badge badge-legal">${escapeHtml(m.usageType || "저장용(숙성)")}</span>
-            </div>
-            <div class="info-grid">
-              <div class="info-cell" style="background:#fff;"><div class="info-label">용기의 종류 및 번호<br>(외면필수)</div><div class="info-val">${escapeHtml(m.legalLabel || "미입력")}</div></div>
-              <div class="info-cell" style="background:#fff;"><div class="info-label">전용량<br>(L 미만 버림)</div><div class="info-val">${formatLegalCapacity(m.capacity)}</div></div>
-              <div class="info-cell" style="background:#fff;"><div class="info-label">검정(측정)연월일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.certDate))}</div></div>
-              <div class="info-cell" style="background:#fff;"><div class="info-label">측정방법</div><div class="info-val">${escapeHtml(m.certMethod || "-")}</div></div>
-            </div>
-          </div>
-
-          <div class="info-grid">
-            <div class="info-cell"><div class="info-label">캐스크 종류</div><div class="info-val">${escapeHtml(m.type || "-")}</div></div>
-            <div class="info-cell"><div class="info-label">제조사</div><div class="info-val">${escapeHtml(m.supplier || "-")}</div></div>
-            <div class="info-cell"><div class="info-label">배치 번호</div><div class="info-val">${escapeHtml(m.batch || "-")}</div></div>
-            <div class="info-cell"><div class="info-label">충진일</div><div class="info-val">${escapeHtml(formatDateWithDay(m.fillDate))}</div></div>
-            <div class="info-cell"><div class="info-label">초기 / 최근 도수</div><div class="info-val">${m.initAbv ? escapeHtml(m.initAbv) + " %" : "-"}${latestAbv && latestAbv !== m.initAbv ? ` → <span style="color:var(--primary);">${escapeHtml(latestAbv)} %</span>` : ""}</div></div>
-            <div class="info-cell"><div class="info-label">초기 중량 (추정 주입량)</div><div class="info-val">${m.initWeight ? `${escapeHtml(m.initWeight)} kg (${metrics.initVolL.toFixed(1)} L)` : "-"}</div></div>
-            <div class="info-cell" style="grid-column:1/-1;"><div class="info-label">현재 위치</div><div class="info-val">📍 ${escapeHtml(m.location || "-")}</div></div>
-          </div>
-          ${m.note ? `<div class="info-cell" style="margin-top:10px;"><div class="info-label">비고</div><div class="info-val" style="font-weight:500;">${escapeHtml(m.note)}</div></div>` : ""}
-        </div>
-
-        ${logged ? `
-        <div class="card" style="border-color: var(--accent);">
-          <div class="tabs">
-            <button id="tabLogBtn" class="tab-btn active" onclick="switchAdminTab('log')">📝 작업 이력 추가</button>
-            <button id="tabEditBtn" class="tab-btn" onclick="switchAdminTab('edit')">⚙️ 기본·검정 정보 수정</button>
-          </div>
-          <div id="adminLogPanel">
-            <div class="form-grid">
-              <div class="form-group">
-                <label>작업 유형</label>
-                <select id="logType">
-                  <option value="도수/중량 측정">도수/중량 측정</option>
-                  <option value="샘플링">샘플링</option>
-                  <option value="위치 이동">위치 이동</option>
-                  <option value="상태 점검">상태 점검</option>
-                  <option value="기타">기타</option>
-                </select>
-              </div>
-              <div class="form-group"><label>작업자</label><input type="text" id="logWorker" value="${escapeHtml(auth.name)}"></div>
-              <div class="form-group"><label>측정 도수 (%)</label><input type="number" step="0.1" id="logAbv" placeholder="예: 62.1"></div>
-              <div class="form-group"><label>측정 중량 (kg)</label><input type="number" step="0.1" id="logWeight" placeholder="예: 185.4"></div>
-              <div class="form-group full"><label>변경 위치 (이동 시 입력하면 현재위치 자동 변경)</label><input type="text" id="logLoc" placeholder="예: A창고-2랙-3층"></div>
-              <div class="form-group full"><label>메모 / 테이스팅 노트</label><textarea id="logMemo" rows="2" placeholder="특이사항 기록"></textarea></div>
-              <div class="form-group full">
-                <label>📷 현장 사진 첨부 (선택)</label>
-                <input type="file" id="logPhotoFile" accept="image/*" onchange="previewSelectedPhoto('logPhotoFile', 'logPhotoPreview')">
-                <div id="logPhotoPreview"></div>
-              </div>
-            </div>
-            <button id="logSubmitBtn" class="btn btn-primary btn-full" onclick="submitLog('${escapeHtml(m.cask)}')">이력 저장하기</button>
-          </div>
-          <div id="adminEditPanel" class="hidden">
-            ${buildMasterFormHtml(m, true)}
-          </div>
-        </div>
-        ` : ""}
-
-        <div class="card">
-          <div class="card-title">📋 작업 및 측정 이력 (${logs.length}건)</div>
-          ${logs.length === 0 ? `<div style="color:var(--muted); font-size:14px;">${isSyncing ? "이력을 불러오는 중..." : "아직 기록된 이력이 없습니다."}</div>` :
-            logs.map(l => `
-              <div class="log-item">
-                <div class="log-head">
-                  <span><span class="badge badge-log">${escapeHtml(l.actionType)}</span> <b>${escapeHtml(l.worker)}</b></span>
-                  <span class="log-date">${escapeHtml(l.date)}</span>
-                </div>
-                <div class="log-body">
-                  ${l.abv ? `도수: <b>${escapeHtml(l.abv)}%</b> &nbsp;` : ""}
-                  ${l.weight ? `중량: <b>${escapeHtml(l.weight)}kg</b> &nbsp;` : ""}
-                  ${l.newLocation ? `이동위치: <b>${escapeHtml(l.newLocation)}</b>` : ""}
-                  ${l.memo ? `<div style="margin-top:4px; color:#334155;">${escapeHtml(l.memo)}</div>` : ""}
-                  ${l.photoUrl ? `<img class="log-photo" loading="lazy" src="${escapeHtml(getThumbUrl(l.photoUrl, 'w400'))}" alt="이력 사진" onclick="openZoom('${escapeHtml(l.photoUrl)}')">` : ""}
-                </div>
-              </div>
-            `).join("")
-          }
-        </div>
-      `;
-    }
-
-    function previewSelectedPhoto(inputId, previewBoxId) {
-      const file = document.getElementById(inputId).files[0];
-      const box = document.getElementById(previewBoxId);
-      if (!file) {
-        box.innerHTML = "";
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      box.innerHTML = `<div class="photo-preview-box"><img src="${url}" alt="미리보기"><span style="font-size:12px; color:var(--muted);">새 사진 선택됨</span></div>`;
-    }
-
-    function removeExistingMasterPhoto(prefix) {
-      document.getElementById(prefix + "existingPhoto").value = "";
-      document.getElementById(prefix + "photoPreview").innerHTML = `<span style="font-size:12px; color:#b91c1c;">기존 사진 삭제 예정 (저장 시 반영)</span>`;
-    }
-
-    function switchAdminTab(tab) {
-      document.getElementById("tabLogBtn").classList.toggle("active", tab === "log");
-      document.getElementById("tabEditBtn").classList.toggle("active", tab === "edit");
-      document.getElementById("adminLogPanel").classList.toggle("hidden", tab !== "log");
-      document.getElementById("adminEditPanel").classList.toggle("hidden", tab !== "edit");
-    }
-
-    function buildMasterFormHtml(m = {}, isEdit = false) {
-      const prefix = isEdit ? "edit_" : "new_";
-      const existingPreview = m.photoUrl
-        ? `<div class="photo-preview-box">
-             <img src="${escapeHtml(getThumbUrl(m.photoUrl, 'w200'))}" alt="현재 사진">
-             <button type="button" class="btn btn-danger btn-sm" onclick="removeExistingMasterPhoto('${prefix}')">사진 삭제</button>
-           </div>`
-        : "";
-
-      return `
-        <div class="form-grid">
-          <div class="form-section-title">1. 주세법 용기측정부 표기사항</div>
-          <div class="form-group full"><label>용기의 종류 및 번호 (고시 제4조 외면 필수표기)</label><input type="text" id="${prefix}legalLabel" value="${escapeHtml(m.legalLabel || "")}" placeholder="예: 목제통(오크통) 제1호"></div>
-          <div class="form-group"><label>용도구분</label><input type="text" id="${prefix}usageType" value="${escapeHtml(m.usageType || "저장용(숙성)")}"></div>
-          <div class="form-group"><label>전용량 (L)</label><input type="number" id="${prefix}capacity" value="${escapeHtml(m.capacity || "")}" placeholder="예: 200"></div>
-          <div class="form-group"><label>검정(측정)연월일</label><input type="date" id="${prefix}certDate" value="${escapeHtml(m.certDate || "")}"></div>
-          <div class="form-group">
-            <label>측정방법</label>
-            <select id="${prefix}certMethod">
-              ${["", "수측", "계측"].map(v => `<option value="${v}" ${m.certMethod === v ? "selected" : ""}>${v || "선택"}</option>`).join("")}
-            </select>
-          </div>
-
-          <div class="form-section-title">2. 증류소 숙성 관리 정보</div>
-          <div class="form-group full"><label>캐스크 관리번호 *</label><input type="text" id="${prefix}cask" value="${escapeHtml(m.cask || "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : "placeholder='예: C-2027-001'"}></div>
-          <div class="form-group full"><label>캐스크 종류</label><input type="text" id="${prefix}type" value="${escapeHtml(m.type || "")}" placeholder="예: Ex-Bourbon, Oloroso"></div>
-          <div class="form-group"><label>배치 번호</label><input type="text" id="${prefix}batch" value="${escapeHtml(m.batch || "")}" placeholder="예: B-01"></div>
-          <div class="form-group"><label>제조사</label><input type="text" id="${prefix}supplier" value="${escapeHtml(m.supplier || "")}" placeholder="예: Juan Pino"></div>
-          <div class="form-group"><label>충진일</label><input type="date" id="${prefix}fillDate" value="${escapeHtml(m.fillDate || "")}"></div>
-          <div class="form-group"><label>현재 위치</label><input type="text" id="${prefix}location" value="${escapeHtml(m.location || "")}" placeholder="예: A창고-1랙-1층"></div>
-          <div class="form-group"><label>초기 도수 (%)</label><input type="number" step="0.01" id="${prefix}initAbv" value="${escapeHtml(m.initAbv || "")}" placeholder="예: 59.96"></div>
-          <div class="form-group"><label>초기 중량 (kg)</label><input type="number" step="0.1" id="${prefix}initWeight" value="${escapeHtml(m.initWeight || "")}" placeholder="예: 180.5"></div>
-          <div class="form-group full">
-            <label>상태</label>
-            <select id="${prefix}status">
-              ${["숙성 중", "병입 완료", "이동", "기타"].map(s => `<option value="${s}" ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}
-            </select>
-          </div>
-          <div class="form-group full">
-            <label>📷 오크통 대표 사진 (외관·각인·라벨 등)</label>
-            <input type="hidden" id="${prefix}existingPhoto" value="${escapeHtml(m.photoUrl || "")}">
-            <input type="file" id="${prefix}photoFile" accept="image/*" onchange="previewSelectedPhoto('${prefix}photoFile', '${prefix}photoPreview')">
-            <div id="${prefix}photoPreview">${existingPreview}</div>
-          </div>
-          <div class="form-group full"><label>비고</label><textarea id="${prefix}note" rows="2">${escapeHtml(m.note || "")}</textarea></div>
-        </div>
-        <button id="${prefix}submitBtn" class="btn btn-primary btn-full" onclick="submitMaster('${prefix}')">${isEdit ? "수정 내용 저장" : "신규 오크통 등록"}</button>
-        ${!isEdit ? `<button class="btn btn-outline btn-full" onclick="closeModal('newCaskModal')">취소</button>` : ""}
-      `;
-    }
-
-    function openNewCaskModal(prefillCask = "") {
-      document.getElementById("newCaskFormContainer").innerHTML = buildMasterFormHtml({ cask: prefillCask, status: "숙성 중", usageType: "저장용(숙성)" }, false);
-      openModal("newCaskModal");
-    }
-
-    async function submitMaster(prefix) {
-      const auth = getAuth();
-      if (!auth) return alert("로그인이 필요합니다.");
-      const cask = document.getElementById(prefix + "cask").value.trim();
-      if (!cask) return alert("캐스크 관리번호는 필수입니다.");
-
-      const btn = document.getElementById(prefix + "submitBtn");
-      const origText = btn.innerText;
-      btn.disabled = true;
-
-      try {
-        let photoBase64 = "";
-        const fileInput = document.getElementById(prefix + "photoFile");
-        if (fileInput && fileInput.files[0]) {
-          btn.innerText = "사진 압축 및 업로드 중...";
-          photoBase64 = await compressImage(fileInput.files[0]);
-        } else {
-          btn.innerText = "저장 중...";
-        }
-
-        const payload = {
-          action: "saveMaster",
-          userName: auth.name,
-          pin: auth.pin,
-          cask,
-          legalLabel: document.getElementById(prefix + "legalLabel").value.trim(),
-          usageType: document.getElementById(prefix + "usageType").value.trim(),
-          capacity: document.getElementById(prefix + "capacity").value.trim(),
-          certDate: document.getElementById(prefix + "certDate").value,
-          certMethod: document.getElementById(prefix + "certMethod").value,
-          batch: document.getElementById(prefix + "batch").value.trim(),
-          type: document.getElementById(prefix + "type").value.trim(),
-          supplier: document.getElementById(prefix + "supplier").value.trim(),
-          fillDate: document.getElementById(prefix + "fillDate").value,
-          initAbv: document.getElementById(prefix + "initAbv").value.trim(),
-          initWeight: document.getElementById(prefix + "initWeight").value.trim(),
-          location: document.getElementById(prefix + "location").value.trim(),
-          status: document.getElementById(prefix + "status").value,
-          note: document.getElementById(prefix + "note").value.trim(),
-          existingPhotoUrl: document.getElementById(prefix + "existingPhoto").value,
-          photoBase64
-        };
-
-        const res = await postData(payload);
-        alert(res.message);
-        if (res.success) {
-          localStorage.removeItem("cask_cache_list");
-          localStorage.removeItem(`cask_cache_detail_${cask}`);
-          closeModal("newCaskModal");
-          goDetail(cask);
-        }
-      } catch (err) {
-        alert("저장 중 오류가 발생했습니다.");
-      } finally {
-        btn.disabled = false;
-        btn.innerText = origText;
-      }
-    }
-
-    async function submitLog(cask) {
-      const auth = getAuth();
-      if (!auth) return alert("로그인이 필요합니다.");
-
-      const btn = document.getElementById("logSubmitBtn");
-      const origText = btn.innerText;
-      btn.disabled = true;
-
-      try {
-        let photoBase64 = "";
-        const fileInput = document.getElementById("logPhotoFile");
-        if (fileInput && fileInput.files[0]) {
-          btn.innerText = "사진 압축 및 저장 중...";
-          photoBase64 = await compressImage(fileInput.files[0]);
-        } else {
-          btn.innerText = "저장 중...";
-        }
-
-        const payload = {
-          action: "addLog",
-          userName: auth.name,
-          pin: auth.pin,
-          cask,
-          actionType: document.getElementById("logType").value,
-          worker: document.getElementById("logWorker").value.trim() || auth.name,
-          abv: document.getElementById("logAbv").value.trim(),
-          weight: document.getElementById("logWeight").value.trim(),
-          newLocation: document.getElementById("logLoc").value.trim(),
-          memo: document.getElementById("logMemo").value.trim(),
-          photoBase64
-        };
-
-        const res = await postData(payload);
-        alert(res.message);
-        if (res.success) {
-          localStorage.removeItem("cask_cache_list");
-          localStorage.removeItem(`cask_cache_detail_${cask}`);
-          init();
-        }
-      } catch (err) {
-        alert("저장 중 오류가 발생했습니다.");
-      } finally {
-        btn.disabled = false;
-        btn.innerText = origText;
-      }
-    }
-
-    function showQr() {
-      if (!currentDetail || !currentDetail.master) return;
-      const m = currentDetail.master;
-      const url = `${window.location.origin}${window.location.pathname}?cask=${encodeURIComponent(m.cask)}`;
-
-      document.getElementById("lblLegalNo").innerText = m.legalLabel || `목제통 (${m.cask})`;
-      document.getElementById("lblUsage").innerText = m.usageType || "저장용(숙성)";
-      document.getElementById("lblCap").innerText = formatLegalCapacity(m.capacity);
-      document.getElementById("lblCert").innerText = m.certDate ? `${m.certDate}${m.certMethod ? " (" + m.certMethod + ")" : ""}` : "-";
-      document.getElementById("lblCaskId").innerText = m.cask;
-
-      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
-      document.getElementById("qrUrlText").innerText = url;
-      openModal("qrModal");
-    }
-
-    async function postData(payload) {
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addLog', data, user: STATE.user.workerLabel || STATE.user.name })
       });
-      return await res.json();
+      const json = await res.json();
+      if (json.status === 'ok') {
+        closeModal('workModal');
+        applyPayload(json);
+      } else {
+        alert(json.message || '저장 중 오류가 발생했습니다.');
+      }
+    } catch (e) {
+      alert('서버 통신 오류가 발생했습니다.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '기록 저장하기';
     }
+  }
 
-    window.onload = () => init(false);
-  </script>
+  /* ==================== 8. 모달 2: ⚙️ 정보수정 ==================== */
+  function openEditModal() {
+    const cask = STATE.master.find(c => c['캐스크번호'] === STATE.selectedCaskId);
+    if (!cask) return;
+
+    const fields = [
+      { key: '캐스크종류', label: '캐스크종류', type: 'text' },
+      { key: '제조사', label: '제조사', type: 'text' },
+      { key: '규격용량', label: '규격(전)용량 (L)', type: 'number' },
+      { key: '충진일', label: '충진일', type: 'date' },
+      { key: '초기주입중량', label: '초기주입중량 - 원액 (kg)', type: 'number' },
+      { key: '초기도수', label: '초기도수 (%)', type: 'number' },
+      { key: '현재위치', label: '현재위치', type: 'text' },
+      { key: '배치번호', label: '배치번호', type: 'text' },
+      { key: '법정용기표기', label: '법정용기표기', type: 'text' },
+      { key: '용도구분', label: '용도구분', type: 'text' },
+      { key: '검정연월일', label: '검정연월일', type: 'date' },
+      { key: '측정방법', label: '측정방법', type: 'text' }
+    ];
+
+    const gridHtml = fields.map(f => `
+      <div class="form-row">
+        <label class="form-label">${f.label}</label>
+        <input type="${f.type}" ${f.type === 'number' ? 'inputmode="decimal" step="any"' : ''}
+          ${f.key === '초기주입중량' ? 'oninput="previewEditInitVol()"' : ''}
+          id="edit_${f.key}" class="input" value="${escapeHtml(cask[f.key] || '')}" />
+      </div>
+    `).join('');
+
+    const initVol = getInitialVolume(cask);
+    document.getElementById('editFormFields').innerHTML = `
+      <div class="form-grid-2">${gridHtml}</div>
+      <div id="editInitVolPreview" class="preview-banner" style="margin-bottom:10px;">
+        자동 환산 초기주입량 (÷ 0.9): ${initVol ? initVol.toFixed(1) + ' L' : '-'}
+      </div>
+      <div class="form-row">
+        <label class="form-label">상태</label>
+        <select id="edit_상태" class="select">
+          ${['숙성 중', '병입 완료', '블렌딩/배팅', '폐기/소진'].map(st => `<option value="${st}" ${(cask['상태'] || '숙성 중') === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">비고</label>
+        <textarea id="edit_비고" class="textarea" rows="2">${escapeHtml(cask['비고'] || '')}</textarea>
+      </div>
+      <div class="form-row">
+        <label class="form-label">📷 대표 사진 변경/등록 (선택)</label>
+        <input type="file" id="editPhotoInput" accept="image/*" class="input" style="padding:7px;" />
+      </div>
+    `;
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+
+  function previewEditInitVol() {
+    const w = parseFloat(document.getElementById('edit_초기주입중량').value);
+    const el = document.getElementById('editInitVolPreview');
+    el.textContent = (!isNaN(w) && w > 0)
+      ? `자동 환산 초기주입량 (÷ 0.9): ${round1(w / 0.9).toFixed(1)} L`
+      : '자동 환산 초기주입량 (÷ 0.9): -';
+  }
+
+  async function submitEditCask() {
+    const keys = [
+      '캐스크종류', '제조사', '규격용량', '충진일', '초기주입중량', '초기도수',
+      '현재위치', '배치번호', '상태', '법정용기표기', '용도구분', '검정연월일', '측정방법', '비고'
+    ];
+    const data = {};
+    keys.forEach(k => {
+      const el = document.getElementById(`edit_${k}`);
+      if (el) data[k] = el.value;
+    });
+
+    const btn = document.getElementById('submitEditBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    try {
+      const photoFile = document.getElementById('editPhotoInput').files[0];
+      if (photoFile) {
+        const compressed = await compressImageFile(photoFile);
+        data.photoBase64 = compressed.base64;
+        data.photoName = photoFile.name;
+        data.photoMime = 'image/jpeg';
+      }
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'updateCask', caskId: STATE.selectedCaskId, data, user: STATE.user.workerLabel || STATE.user.name })
+      });
+      const json = await res.json();
+      if (json.status === 'ok') {
+        closeModal('editModal');
+        applyPayload(json);
+      } else {
+        alert(json.message || '수정 중 오류가 발생했습니다.');
+      }
+    } catch (e) {
+      alert('서버 통신 오류가 발생했습니다.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '수정 내용 저장';
+    }
+  }
+
+  /* ==================== 9. 모달 3: + 신규 오크통 등록 ==================== */
+  function openNewCaskModal() {
+    document.getElementById('new_fillDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('new_usage').value = '저장용(숙성)';
+    document.getElementById('newInitVolPreview').classList.add('hidden');
+    document.getElementById('newPhotoInput').value = '';
+    document.getElementById('newCaskModal').classList.remove('hidden');
+  }
+
+  function previewNewInitVol() {
+    const w = parseFloat(document.getElementById('new_initWeight').value);
+    const el = document.getElementById('newInitVolPreview');
+    if (!isNaN(w) && w > 0) {
+      el.textContent = `자동 산정 초기주입량 (÷ 0.9): ${round1(w / 0.9).toFixed(1)} L`;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  async function submitNewCask() {
+    const data = {
+      캐스크번호: document.getElementById('new_id').value.trim(),
+      충진일: document.getElementById('new_fillDate').value,
+      캐스크종류: document.getElementById('new_type').value.trim(),
+      제조사: document.getElementById('new_maker').value.trim(),
+      규격용량: document.getElementById('new_cap').value,
+      초기주입중량: document.getElementById('new_initWeight').value,
+      초기도수: document.getElementById('new_initAbv').value,
+      현재위치: document.getElementById('new_loc').value.trim(),
+      배치번호: document.getElementById('new_batch').value.trim(),
+      법정용기표기: document.getElementById('new_legalId').value.trim(),
+      용도구분: document.getElementById('new_usage').value.trim() || '저장용(숙성)',
+      검정연월일: document.getElementById('new_inspectDate').value,
+      측정방법: document.getElementById('new_method').value.trim(),
+      비고: document.getElementById('new_note').value.trim(),
+      상태: '숙성 중'
+    };
+
+    const btn = document.getElementById('submitNewCaskBtn');
+    btn.disabled = true;
+    btn.textContent = '등록 중...';
+
+    try {
+      const photoFile = document.getElementById('newPhotoInput').files[0];
+      if (photoFile) {
+        const compressed = await compressImageFile(photoFile);
+        data.photoBase64 = compressed.base64;
+        data.photoName = photoFile.name;
+        data.photoMime = 'image/jpeg';
+      }
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addCask', data, user: STATE.user.workerLabel || STATE.user.name })
+      });
+      const json = await res.json();
+      if (json.status === 'ok') {
+        closeModal('newCaskModal');
+        applyPayload(json);
+      } else {
+        alert(json.message || '등록 중 오류가 발생했습니다.');
+      }
+    } catch (e) {
+      alert('서버 통신 오류가 발생했습니다.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '등록 완료';
+    }
+  }
+
+  /* ==================== 10. 이미지 리사이징 & 유틸리티 ==================== */
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1200;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve({ base64: canvas.toDataURL('image/jpeg', 0.8) });
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function closeModalOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
 </body>
 </html>
