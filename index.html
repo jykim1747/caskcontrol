@@ -904,9 +904,9 @@
     const avgAllAbv = allMaturedL > 0 ? (allAbvWeighted / allMaturedL).toFixed(1) + '%' : '-';
     const avg3YAbv = y3MaturedL > 0 ? (y3AbvWeighted / y3MaturedL).toFixed(1) + '%' : '-';
 
-    document.getElementById('kpiTotalCount').textContent = `${all.length} 통`;
+    document.getElementById('kpiTotalCount').textContent = `${all.length} Casks`;
     document.getElementById('kpiTotalCap').textContent = `총 체적 ${Math.round(totalCap).toLocaleString()} L`;
-    document.getElementById('kpiAgingCount').textContent = `${aging.length} 통`;
+    document.getElementById('kpiAgingCount').textContent = `${aging.length} Casks`;
     document.getElementById('kpiInitVol').textContent = `초기 주입량 ${Math.round(initVolSum).toLocaleString()} L`;
 
     document.getElementById('kpiAllEst').innerHTML = `${Math.round(allMaturedL).toLocaleString()} L <span>(약 ${allBottles.toLocaleString()}병)</span>`;
