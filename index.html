@@ -1017,7 +1017,7 @@
           </div>
           <div class="cask-bottom">
             <span>추정 <b>${Math.round(est.maturedL).toLocaleString()} L</b> (약 ${est.bottles}병)</span>
-            <span>도수 <b>${est.abv ? est.abv + '%' : '-'}</b>${(ebc !== '' && ebc !== undefined && ebc !== null) ? ` · EBC <b>${ebc}</b>` : ''}</span>
+            <span>도수 <b>${est.abv ? est.abv.toFixed(2) + '%' : '-'}</b>${(ebc !== '' && ebc !== undefined && ebc !== null) ? ` · EBC <b>${ebc}</b>` : ''}</span>
           </div>
         </div>
       `;
@@ -1104,16 +1104,20 @@
     return baseLogs.sort((a, b) => String(b['기록일시']).localeCompare(String(a['기록일시'])));
   }
 
- function buildAbvDisplay(cask) {
+function buildAbvDisplay(cask) {
   const initAbv = parseFloat(cask['초기도수']);
   const curAbv = parseFloat(cask['현재도수']);
   if (!isNaN(initAbv) && !isNaN(curAbv)) {
-    const diff = round1(curAbv - initAbv);
-    const diffText = diff > 0 ? `+${diff.toFixed(1)}%p` : diff < 0 ? `${diff.toFixed(1)}%p` : '0.0%p';
-    return `${initAbv}%(${curAbv}%) · ${diffText}`;
+    const diff = Math.round((curAbv - initAbv) * 100) / 100;
+    const diffText = diff > 0
+      ? `+${diff.toFixed(2)}%p`
+      : diff < 0
+        ? `${diff.toFixed(2)}%p`
+        : '0.00%p';
+    return `${initAbv.toFixed(2)}%(${curAbv.toFixed(2)}%) · ${diffText}`;
   }
-  if (!isNaN(initAbv)) return `${initAbv}%(-)`;
-  if (!isNaN(curAbv)) return `-(${curAbv}%)`;
+  if (!isNaN(initAbv)) return `${initAbv.toFixed(2)}%(-)`;
+  if (!isNaN(curAbv)) return `-(${curAbv.toFixed(2)}%)`;
   return '-';
 }
 
@@ -1125,7 +1129,8 @@
     const status = cask['상태'] || '숙성 중';
     const ebc = cask['현재색도'];
     const abs = cask['현재흡광도'];
-    const initAbv = cask['초기도수'] || '-';
+    const initAbvNum = parseFloat(cask['초기도수']);
+    const initAbv = !isNaN(initAbvNum) ? initAbvNum.toFixed(2) : '-';
     const initLiqW = parseFloat(cask['초기주입중량']) || 0;
     const curGrossW = parseFloat(cask['현재중량']) || 0;
 
@@ -1294,13 +1299,13 @@
       const total365 = round1(values365.reduce((a, b) => a + b, 0));
       const rawEbcRounded = !isNaN(rawEbc) ? round1(rawEbc) : null;
 
-      return {
+     return {
         label: isCtrl ? 'Control' : (r['구분'] || `${months}개월`),
         isControl: isCtrl,
         months,
         values: values365,
         total: total365.toFixed(1),
-        abv: !isNaN(abv) ? abv : '-',
+        abv: !isNaN(abv) ? abv.toFixed(2) : '-',
         rawEbcText: rawEbcRounded !== null ? rawEbcRounded.toFixed(1) : '-',
         rawEbcNum: rawEbcRounded,
         ph: ph || '-'
