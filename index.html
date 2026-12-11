@@ -195,11 +195,11 @@
     </div>
     <div class="form-row">
       <label class="form-label">이름</label>
-      <input type="text" id="loginName" class="input" placeholder="이름 입력 (예: 김재영)" autocomplete="username" />
+      <input type="text" id="loginName" class="input" placeholder="이름 입력 (예: 홍길동)" autocomplete="username" />
     </div>
     <div class="form-row">
       <label class="form-label">비밀번호</label>
-      <input type="password" id="loginPw" class="input" placeholder="비밀번호 입력" autocomplete="current-password" />
+      <input type="password" id="loginPw" class="input" placeholder="비밀번호는 휴대폰번호 뒤 4자리입니다" autocomplete="current-password" />
     </div>
     <button class="btn-primary" style="width:100%; padding:11px; margin-top:4px;" onclick="handleLogin()">로그인</button>
     <p id="loginErr" style="color:#dc2626; font-size:12px; text-align:center; margin:10px 0 0;"></p>
@@ -439,8 +439,8 @@
 </div>
 
 <script>
-  // ⚠️ Apps Script 웹 앱 배포 URL을 아래 따옴표 안에 붙여넣으세요
-  const API_URL = "여기에_APPS_SCRIPT_웹앱_URL_입력";
+  // ⚠️ Apps Script 웹 앱 배포 URL
+  const API_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
 
   const GC_COMPOUNDS = [
     { key: 'Acetaldehyde', short: 'Acetal.' },
