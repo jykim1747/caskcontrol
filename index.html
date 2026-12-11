@@ -1698,6 +1698,7 @@ function printQrLabel() {
 
   /* ==================== 8. 모달 1: + 작업추가 ==================== */
   function openWorkModal() {
+    if (STATE.isGuest) { alert('로그인 후 이용할 수 있습니다.'); return; }
     document.getElementById('workModalTitle').textContent = `+ 작업추가 (${STATE.selectedCaskId})`;
     document.getElementById('pastDateCheck').checked = false;
     document.getElementById('pastDateBox').classList.add('hidden');
@@ -1924,6 +1925,7 @@ function printQrLabel() {
 
   /* ==================== 9. 모달 2: ⚙️ 정보수정 ==================== */
   function openEditModal() {
+    if (STATE.isGuest) { alert('로그인 후 이용할 수 있습니다.'); return; }
     const cask = STATE.master.find(c => c['캐스크번호'] === STATE.selectedCaskId);
     if (!cask) return;
 
@@ -2028,6 +2030,7 @@ function printQrLabel() {
 
   /* ==================== 10. 모달 3: + 신규 오크통 등록 ==================== */
   function openNewCaskModal() {
+    if (STATE.isGuest) { alert('로그인 후 이용할 수 있습니다.'); return; }
     document.getElementById('new_fillDate').value = new Date().toISOString().slice(0, 10);
     document.getElementById('new_usage').value = '저장용(숙성)';
     document.getElementById('newInitVolPreview').classList.add('hidden');
