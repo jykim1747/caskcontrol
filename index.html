@@ -440,10 +440,10 @@
   </div>
 
 <!-- 상세 보기 뷰 -->
-  <div id="detailView" class="hidden">
-    <div class="detail-nav">
+<div id="detailView" class="hidden">
+    <div class="detail-nav" id="detailTopNav">
       <button class="btn-sm" onclick="showDashboard()">← 목록으로</button>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px;" id="detailTopRightBtns">
         <button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button>
         <button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>
       </div>
@@ -651,6 +651,7 @@
 
   let STATE = {
     user: null,
+    isGuest: false, // ◀ 추가
     master: [],
     log: [],
     gc: [],
@@ -670,10 +671,15 @@
     if (saved) {
       try {
         STATE.user = JSON.parse(saved);
+        STATE.isGuest = false; // ◀ 추가
         enterApp(false);
       } catch (e) {
         localStorage.removeItem('cask_app_user_v2');
       }
+    }
+    // ▼ 아래 3줄 추가: 로그인 안 된 상태에서 QR(?cask=...)로 들어왔을 때 게스트 모드 실행
+    if (STATE.pendingQrCaskId) {
+      enterGuestMode(STATE.pendingQrCaskId);
     }
     document.getElementById('loginPw').addEventListener('keydown', e => {
       if (e.key === 'Enter') handleLogin();
@@ -714,7 +720,37 @@
       errEl.textContent = '서버 연결에 실패했습니다. 웹 앱 URL과 배포 권한을 확인해 주세요.';
     }
   }
+// ▼▼▼ 여기 바로 아래에 아래 코드를 통째로 붙여넣으세요 ▼▼▼
+  function enterGuestMode(caskId) {
+    STATE.user = null;
+    STATE.isGuest = true;
+    STATE.pendingQrCaskId = caskId;
 
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userBadge').textContent = '👁️ 게스트 (열람 전용)';
+    document.getElementById('welcomeBanner').classList.add('hidden');
+
+    const topLogoutBtn = document.querySelector('.topbar .user-box .btn-sm');
+    if (topLogoutBtn) topLogoutBtn.textContent = '로그인';
+
+    try {
+      const cachedRaw = localStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && cached.status === 'ok') {
+          applyPayload(cached, false);
+          if (STATE.pendingQrCaskId) {
+            const target = STATE.pendingQrCaskId;
+            STATE.pendingQrCaskId = null;
+            openDetail(target);
+          }
+        }
+      }
+    } catch (e) {}
+
+    loadData(false);
+  }
   function handleLogout() {
     localStorage.removeItem('cask_app_user_v2');
     STATE.user = null;
@@ -723,6 +759,9 @@
   }
 
   function enterApp(isFreshLogin) {
+    STATE.isGuest = false;
+    const topLogoutBtn = document.querySelector('.topbar .user-box .btn-sm');
+    if (topLogoutBtn) topLogoutBtn.textContent = '로그아웃';
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
     const badge = STATE.user.badgeLabel || STATE.user.name;
@@ -1122,6 +1161,24 @@ function buildAbvDisplay(cask) {
 }
 
   function renderDetail(caskId) {
+    // ▼▼▼ 여기(함수 맨 윗부분)에 아래 코드를 넣는다는 뜻입니다 ▼▼▼
+    const navLeft = document.querySelector('#detailTopNav > button');
+    const navRight = document.getElementById('detailTopRightBtns');
+    if (navLeft) {
+      if (STATE.isGuest) {
+        navLeft.textContent = '🔐 관리자 로그인';
+        navLeft.onclick = handleLogout;
+      } else {
+        navLeft.textContent = '← 목록으로';
+        navLeft.onclick = showDashboard;
+      }
+    }
+    if (navRight) {
+      navRight.innerHTML = STATE.isGuest
+        ? `<button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>`
+        : `<button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button><button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>`;
+    }
+    // ▲▲▲ 여기까지 ▲▲▲
     const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(caskId).trim());
     if (!cask) return;
 
@@ -1213,9 +1270,10 @@ function buildAbvDisplay(cask) {
       </div>
 
       <!-- 기본 정보 및 현재위치 -->
-      <div class="card">
-        <div class="card-title"><span>📍 기본 정보 및 현재위치</span>
-        <button class="btn-act-edit" onclick="openEditModal()">⚙️ 정보수정</button>
+    <div class="card">
+        <div class="card-title">
+          <span>📍 기본 정보 및 현재위치</span>
+          ${STATE.isGuest ? '' : `<button class="btn-act-edit" onclick="openEditModal()">⚙️ 정보수정</button>`}
         </div>
         <div class="info-grid">
           <div><div class="kv-label">현재위치</div><div class="kv-val">${escapeHtml(cask['현재위치'] || '-')}</div></div>
