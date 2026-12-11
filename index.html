@@ -1102,18 +1102,18 @@
     return baseLogs.sort((a, b) => String(b['기록일시']).localeCompare(String(a['기록일시'])));
   }
 
-  function buildAbvDisplay(cask) {
-    const initAbv = parseFloat(cask['초기도수']);
-    const curAbv = parseFloat(cask['현재도수']);
-    if (!isNaN(initAbv) && !isNaN(curAbv)) {
-      const diff = round1(curAbv - initAbv);
-      const diffText = diff > 0 ? `+${diff.toFixed(1)}%p 증가` : diff < 0 ? `${Math.abs(diff).toFixed(1)}%p 감소` : '변동 없음';
-      return `${initAbv}%(${curAbv}%) · ${diffText}`;
-    }
-    if (!isNaN(initAbv)) return `${initAbv}%(-)`;
-    if (!isNaN(curAbv)) return `-(${curAbv}%)`;
-    return '-';
+ function buildAbvDisplay(cask) {
+  const initAbv = parseFloat(cask['초기도수']);
+  const curAbv = parseFloat(cask['현재도수']);
+  if (!isNaN(initAbv) && !isNaN(curAbv)) {
+    const diff = round1(curAbv - initAbv);
+    const diffText = diff > 0 ? `+${diff.toFixed(1)}%p` : diff < 0 ? `${diff.toFixed(1)}%p` : '0.0%p';
+    return `${initAbv}%(${curAbv}%) · ${diffText}`;
   }
+  if (!isNaN(initAbv)) return `${initAbv}%(-)`;
+  if (!isNaN(curAbv)) return `-(${curAbv}%)`;
+  return '-';
+}
 
   function renderDetail(caskId) {
     const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(caskId).trim());
