@@ -199,7 +199,7 @@
     </div>
     <div class="form-row">
       <label class="form-label">비밀번호</label>
-      <input type="password" id="loginPw" class="input" placeholder="비밀번호는 휴대폰번호 뒤 4자리입니다" autocomplete="current-password" />
+      <input type="password" id="loginPw" class="input" placeholder="비밀번호는 휴대폰번호 뒤 4자리입니다." autocomplete="current-password" />
     </div>
     <button class="btn-primary" style="width:100%; padding:11px; margin-top:4px;" onclick="handleLogin()">로그인</button>
     <p id="loginErr" style="color:#dc2626; font-size:12px; text-align:center; margin:10px 0 0;"></p>
@@ -1110,7 +1110,7 @@
     const series = selectGcDisplaySeries(cask, caskLogs);
     if (series.length === 0) return '';
 
-    const gcSeriesPrefix = escapeHtml((cask['배치번호'] || '').trim() || cask['캐스크번호']);
+    const caskPrefix = escapeHtml(cask['캐스크번호']);
     const linePalette = ['#16a34a', '#7c3aed', '#0284c7'];
 
     const stepCardsHtml = series.map((s, idx) => {
@@ -1127,12 +1127,13 @@
       `;
     }).join('');
 
-    const svgHtml = buildGcSvgChart(series, gcSeriesPrefix, linePalette);
+    const svgHtml = buildGcSvgChart(series, caskPrefix, linePalette);
+
     const tableRowsHtml = series.map((s, idx) => {
       const dotColor = s.isControl ? '#c2410c' : linePalette[(idx - (series[0].isControl ? 1 : 0)) % linePalette.length];
       return `
         <tr>
-          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};margin-right:5px;"></span>${gcSeriesPrefix} ${escapeHtml(s.label)}</td>
+          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};margin-right:5px;"></span>${caskPrefix} ${escapeHtml(s.label)}</td>
           ${s.values.map(v => `<td>${v.toFixed(1)}</td>`).join('')}
           <td style="font-weight:800; color:var(--oak-dark);">${s.total}</td>
         </tr>
@@ -1175,7 +1176,7 @@
     `;
   }
 
-  function buildGcSvgChart(series, gcSeriesPrefix, linePalette) {
+  function buildGcSvgChart(series, caskPrefix, linePalette) {
     const W = 440, H = 205;
     const padL = 36, padR = 12, padT = 14, padB = 26;
     const plotW = W - padL - padR;
@@ -1237,7 +1238,7 @@
       }
       const cIdx = idx - (series[0].isControl ? 1 : 0);
       const color = linePalette[cIdx % linePalette.length];
-      return `<span class="gc-legend-item"><span style="display:inline-block;width:12px;height:2.5px;background:${color};border-radius:2px;"></span>${gcSeriesPrefix} ${escapeHtml(s.label)}</span>`;
+      return `<span class="gc-legend-item"><span style="display:inline-block;width:12px;height:2.5px;background:${color};border-radius:2px;"></span>${caskPrefix} ${escapeHtml(s.label)}</span>`;
     }).join('');
 
     return `
