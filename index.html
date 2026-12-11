@@ -22,7 +22,7 @@
     .container { max-width: 560px; margin: 0 auto; padding: 12px 14px 52px; }
     .hidden { display: none !important; }
 
-    /* 로그인 화면 */
+    /* 로그인 & 환영 카드 */
     .login-wrap { min-height: 92vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .login-card { width: 100%; max-width: 380px; background: #fff; border-radius: 18px; padding: 28px 22px; box-shadow: 0 8px 24px rgba(62,34,15,0.08); border: 1px solid #ece7df; }
     .login-logo { text-align: center; margin-bottom: 20px; }
@@ -154,9 +154,8 @@
     .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .preview-banner { background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; font-weight: 700; color: var(--oak-dark); display: flex; align-items: center; gap: 8px; margin-top: 6px; }
     .check-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--oak-dark); cursor: pointer; }
-  </style>
-  
-  /* 아이폰 사파리(Safari) 줌인 및 날짜/모달 깨짐 방지 */
+
+    /* 아이폰 사파리(Safari) 줌인 및 날짜/모달 깨짐 방지 */
     @supports (-webkit-touch-callout: none) {
       .input, .select, .textarea {
         font-size: 16px !important;
@@ -173,8 +172,10 @@
         padding-bottom: calc(34px + env(safe-area-inset-bottom));
       }
     }
+  </style>
 </head>
 <body>
+
 <!-- 환영 로딩 화면 -->
 <div id="welcomeLoader" class="login-wrap hidden">
   <div class="login-card" style="text-align:center; padding:36px 22px;">
@@ -183,7 +184,8 @@
     <p id="welcomeSub" style="margin:0; font-size:13px; color:var(--text-sub);">숙성고 데이터를 불러오는 중입니다...</p>
   </div>
 </div>
-<!-- 1. 로그인 화면 (Users: 이름 | 비밀번호 | 역할 | 호칭 | 사용여부) -->
+
+<!-- 1. 담당자 로그인 화면 (일반 접속 시 표시 · QR 스캔 시 스킵) -->
 <div id="loginView" class="login-wrap">
   <div class="login-card">
     <div class="login-logo">
@@ -193,28 +195,32 @@
     </div>
     <div class="form-row">
       <label class="form-label">이름</label>
-      <input type="text" id="loginName" class="input" placeholder="이름 입력 (예: 홍길동)" autocomplete="username" />
+      <input type="text" id="loginName" class="input" placeholder="이름 입력 (예: 김재영)" autocomplete="username" />
     </div>
     <div class="form-row">
       <label class="form-label">비밀번호</label>
-      <input type="password" id="loginPw" class="input" placeholder="비밀번호는 휴대폰번호 뒤 4자리입니다" autocomplete="current-password" />
+      <input type="password" id="loginPw" class="input" placeholder="비밀번호 입력" autocomplete="current-password" />
     </div>
     <button class="btn-primary" style="width:100%; padding:11px; margin-top:4px;" onclick="handleLogin()">로그인</button>
     <p id="loginErr" style="color:#dc2626; font-size:12px; text-align:center; margin:10px 0 0;"></p>
   </div>
 </div>
 
-<!-- 2. 메인 앱 컨테이너 -->
+<!-- 2. 메인 앱 컨테이너 (로그인 사용자 & QR 게스트 상세 조회 겸용) -->
 <div id="appView" class="container hidden">
-  <div class="topbar">
-    <div class="brand" onclick="showDashboard()">🥃 오크통 관리</div>
-    <div class="user-box">
+  <div class="topbar" id="mainTopbar">
+    <div class="brand" onclick="handleBrandClick()">🥃 오크통 관리</div>
+    <div class="user-box" id="loggedInUserBox">
       <span class="user-pill" id="userBadge">👤 담당자 님</span>
       <button class="btn-sm" onclick="handleLogout()">로그아웃</button>
     </div>
+    <div class="user-box hidden" id="guestUserBox">
+      <span class="user-pill" style="background:#f3f4f6; color:#374151; border-color:#e5e7eb;">QR 조회 모드</span>
+      <button class="btn-sm" onclick="openLoginFromGuest()">담당자 로그인</button>
+    </div>
   </div>
 
-  <!-- 대시보드 뷰 -->
+  <!-- 대시보드 뷰 (로그인 사용자 전용) -->
   <div id="dashboardView">
     <div class="status-row">
       <span id="syncStatusText">✅ 최신 상태</span>
@@ -279,7 +285,7 @@
 
   <!-- 상세 보기 뷰 -->
   <div id="detailView" class="hidden">
-    <div class="detail-nav">
+    <div class="detail-nav" id="detailNavRow">
       <button class="btn-sm" onclick="showDashboard()">← 목록으로</button>
       <button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>
     </div>
@@ -358,7 +364,7 @@
     <div class="form-grid-2">
       <div class="form-row">
         <label class="form-label">캐스크번호 *</label>
-        <input type="text" id="new_id" class="input" placeholder="예: SQ#16" />
+        <input type="text" id="new_id" class="input" placeholder="예: Pilot Sherry Quarter 08" />
       </div>
       <div class="form-row">
         <label class="form-label">충진일 *</label>
@@ -397,13 +403,13 @@
       </div>
       <div class="form-row">
         <label class="form-label">배치번호</label>
-        <input type="text" id="new_batch" class="input" placeholder="B-2026-01" />
+        <input type="text" id="new_batch" class="input" placeholder="SQ-08" />
       </div>
     </div>
     <div class="form-grid-2">
       <div class="form-row">
         <label class="form-label">법정용기표기</label>
-        <input type="text" id="new_legalId" class="input" placeholder="목제통 제54호" />
+        <input type="text" id="new_legalId" class="input" placeholder="숙성조 제54호" />
       </div>
       <div class="form-row">
         <label class="form-label">용도구분</label>
@@ -417,7 +423,7 @@
       </div>
       <div class="form-row">
         <label class="form-label">측정방법</label>
-        <input type="text" id="new_method" class="input" placeholder="계측" />
+        <input type="text" id="new_method" class="input" value="계측" />
       </div>
     </div>
     <div class="form-row">
@@ -433,8 +439,8 @@
 </div>
 
 <script>
-  // ⚠️ Apps Script 웹 앱 배포 URL
-  const API_URL = "https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec";
+  // ⚠️ Apps Script 웹 앱 배포 URL을 아래 따옴표 안에 붙여넣으세요
+  const API_URL = "여기에_APPS_SCRIPT_웹앱_URL_입력";
 
   const GC_COMPOUNDS = [
     { key: 'Acetaldehyde', short: 'Acetal.' },
@@ -453,32 +459,75 @@
     log: [],
     gc: [],
     selectedCaskId: null,
-    pendingQrCaskId: null,
+    qrCaskId: null,
     legalExpanded: false,
     filters: { age: 'ALL', type: 'ALL', cap: 'ALL' }
   };
 
-  /* ==================== 1. 초기화 및 로그인 ==================== */
+  /* ==================== 1. 초기화 및 QR / 로그인 분기 ==================== */
   window.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
     const qrCask = params.get('cask') || (window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '');
-    if (qrCask) STATE.pendingQrCaskId = qrCask.trim();
+    if (qrCask && qrCask.trim()) {
+      STATE.qrCaskId = qrCask.trim();
+    }
 
     const saved = localStorage.getItem('cask_app_user_v2');
     if (saved) {
       try {
         STATE.user = JSON.parse(saved);
         enterApp();
+        return;
       } catch (e) {
         localStorage.removeItem('cask_app_user_v2');
       }
     }
+
+    // 비로그인 상태라도 QR 스캔(?cask=...)으로 들어온 경우 즉시 게스트 상세 열람 모드 진입
+    if (STATE.qrCaskId) {
+      enterGuestQrMode(STATE.qrCaskId);
+    } else {
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
     document.getElementById('loginPw').addEventListener('keydown', e => {
       if (e.key === 'Enter') handleLogin();
     });
   });
 
-async function handleLogin() {
+  async function enterGuestQrMode(caskId) {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('welcomeLoader').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('detailView').classList.remove('hidden');
+
+    document.getElementById('loggedInUserBox').classList.add('hidden');
+    document.getElementById('guestUserBox').classList.remove('hidden');
+    document.getElementById('detailNavRow').classList.add('hidden');
+
+    STATE.selectedCaskId = caskId;
+    document.getElementById('detailContent').innerHTML = `
+      <div class="card" style="text-align:center; padding:32px 16px; color:var(--text-sub);">
+        🥃 <b>${escapeHtml(caskId)}</b> 숙성 정보를 불러오는 중입니다...
+      </div>
+    `;
+    await loadData(true);
+  }
+
+  function openLoginFromGuest() {
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginName').focus();
+  }
+
+  function handleBrandClick() {
+    if (STATE.user) {
+      showDashboard();
+    }
+  }
+
+  async function handleLogin() {
     const name = document.getElementById('loginName').value.trim();
     const pw = document.getElementById('loginPw').value.trim();
     const errEl = document.getElementById('loginErr');
@@ -521,13 +570,21 @@ async function handleLogin() {
     document.getElementById('loginPw').value = '';
     document.getElementById('appView').classList.add('hidden');
     document.getElementById('welcomeLoader').classList.add('hidden');
-    document.getElementById('loginView').classList.remove('hidden');
+
+    if (STATE.qrCaskId) {
+      enterGuestQrMode(STATE.qrCaskId);
+    } else {
+      document.getElementById('loginView').classList.remove('hidden');
+    }
   }
 
   async function enterApp() {
     const displayUser = STATE.user.badgeLabel || STATE.user.name;
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.add('hidden');
+    document.getElementById('guestUserBox').classList.add('hidden');
+    document.getElementById('loggedInUserBox').classList.remove('hidden');
+    document.getElementById('detailNavRow').classList.remove('hidden');
     document.getElementById('userBadge').textContent = `👤 ${displayUser} 님`;
 
     document.getElementById('welcomeTitle').textContent = `${displayUser}님, 환영합니다!`;
@@ -535,12 +592,20 @@ async function handleLogin() {
     document.getElementById('welcomeLoader').classList.remove('hidden');
 
     await Promise.all([
-      loadData(false),
+      loadData(true),
       new Promise(resolve => setTimeout(resolve, 1200))
     ]);
 
     document.getElementById('welcomeLoader').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
+
+    if (STATE.qrCaskId) {
+      const target = STATE.qrCaskId;
+      STATE.qrCaskId = null;
+      openDetail(target);
+    } else {
+      showDashboard();
+    }
   }
 
   /* ==================== 2. 데이터 로딩 ==================== */
@@ -564,16 +629,11 @@ async function handleLogin() {
       if (json.status === 'ok') {
         applyPayload(json);
         statusEl.textContent = `✅ 최신 상태 (${(json.updatedAt || '').slice(11, 16) || '동기화 완료'})`;
-        if (STATE.pendingQrCaskId) {
-          const target = STATE.pendingQrCaskId;
-          STATE.pendingQrCaskId = null;
-          openDetail(target);
-        }
       } else {
-        statusEl.textContent = '⚠️ 데이터 로드 오류';
+        statusEl.textContent = `⚠️ 데이터 로드 오류: ${json.message || ''}`;
       }
     } catch (err) {
-      statusEl.textContent = '⚠️ 연결 확인 필요';
+      statusEl.textContent = `⚠️ 연결 확인 필요 (${err.message || '오류'})`;
     }
   }
 
@@ -581,7 +641,9 @@ async function handleLogin() {
     STATE.master = json.master || [];
     STATE.log = json.log || [];
     STATE.gc = json.gc || [];
-    renderDashboard();
+    if (STATE.user) {
+      renderDashboard();
+    }
     if (STATE.selectedCaskId) {
       renderDetail(STATE.selectedCaskId);
     }
@@ -629,6 +691,7 @@ async function handleLogin() {
 
   /* ==================== 4. 대시보드 렌더링 ==================== */
   function showDashboard() {
+    if (!STATE.user) return;
     STATE.selectedCaskId = null;
     document.getElementById('detailView').classList.add('hidden');
     document.getElementById('dashboardView').classList.remove('hidden');
@@ -805,7 +868,6 @@ async function handleLogin() {
       .filter(l => String(l['캐스크번호']).trim() === id)
       .map(l => ({ ...l }));
 
-    // GC 시트에 직접 입력된 과거 데이터가 Log에 중복 없으면 타임라인에 자동 합산 표시
     const gcRows = STATE.gc.filter(g => String(g['캐스크번호']).trim() === id);
     gcRows.forEach(g => {
       const dateStr = String(g['분석일'] || '').trim();
@@ -833,8 +895,18 @@ async function handleLogin() {
 
   function renderDetail(caskId) {
     const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(caskId).trim());
-    if (!cask) return;
+    if (!cask) {
+      if (STATE.master.length > 0) {
+        document.getElementById('detailContent').innerHTML = `
+          <div class="card" style="text-align:center; padding:28px 16px; color:var(--text-sub);">
+            해당 오크통(<b>${escapeHtml(caskId)}</b>) 정보를 찾을 수 없습니다.
+          </div>
+        `;
+      }
+      return;
+    }
 
+    const isLoggedIn = Boolean(STATE.user);
     const est = calcEstimatedMatured(cask);
     const status = cask['상태'] || '숙성 중';
     const ebc = cask['현재색도'];
@@ -843,14 +915,13 @@ async function handleLogin() {
     const initLiqW = parseFloat(cask['초기주입중량']) || 0;
     const curGrossW = parseFloat(cask['현재중량']) || 0;
 
-    // 중량 요약 (초기 순수 원액 중량과 숙성고 총중량 계근을 구분하여 안전하게 표기)
     let weightSummary = '-';
     if (initLiqW > 0 && curGrossW > 0) {
       weightSummary = `최근 총중량 ${curGrossW}kg (초기원액 ${initLiqW}kg)`;
     } else if (curGrossW > 0) {
       weightSummary = `최근 총중량 ${curGrossW}kg`;
     } else if (initLiqW > 0) {
-      weightSummary = `초기원액 ${initLiqW}kg (계근 전)`;
+      weightSummary = `초기원액 ${initLiqW}kg (총 중량 미측정)`;
     }
 
     const caskLogs = buildMergedLogs(caskId);
@@ -859,19 +930,19 @@ async function handleLogin() {
     const photoUrl = String(cask['사진URL'] || '').trim();
 
     document.getElementById('detailContent').innerHTML = `
-      <!-- 상단 타이틀 + 숙성중 배지 + 작업추가/정보수정 -->
       <div class="detail-title-row">
         <div class="detail-title-left">
           <h2>${escapeHtml(cask['캐스크번호'])}</h2>
           <span class="badge-status ${status !== '숙성 중' ? 'done' : ''}">${escapeHtml(status)}</span>
         </div>
-        <div class="detail-actions">
-          <button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button>
-          <button class="btn-act-edit" onclick="openEditModal()">⚙️ 정보수정</button>
-        </div>
+        ${isLoggedIn ? `
+          <div class="detail-actions">
+            <button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button>
+            <button class="btn-act-edit" onclick="openEditModal()">⚙️ 정보수정</button>
+          </div>
+        ` : ''}
       </div>
 
-      <!-- 상단 요약 히어로 카드 (충진일 두 번째 줄 분리) -->
       <div class="hero-card">
         <div class="hero-spec-1">${escapeHtml(cask['캐스크종류'] || '-')}${makerLine} · ${cask['규격용량'] || '-'}L</div>
         <div class="hero-spec-2">충진일: ${escapeHtml(cask['충진일'] || '-')} (${est.months}개월 경과)</div>
@@ -897,7 +968,6 @@ async function handleLogin() {
         <div class="hero-note">※ 흡습 4% 및 월 증발 0.67% 반영, 최종도수 및 700ml 병 기준</div>
       </div>
 
-      <!-- 1줄 접이식 용기측정부 법정 표기사항 -->
       <div class="accordion-card">
         <div class="accordion-header" onclick="toggleLegalAccordion()">
           <span>📋 용기측정부 법정 표기사항 · ${escapeHtml(cask['법정용기표기'] || '미등록')}</span>
@@ -913,7 +983,6 @@ async function handleLogin() {
         ` : ''}
       </div>
 
-      <!-- 기본 정보 및 현재위치 -->
       <div class="card">
         <div class="card-title"><span>📍 기본 정보 및 현재위치</span></div>
         <div class="info-grid">
@@ -934,10 +1003,8 @@ async function handleLogin() {
         </div>
       </div>
 
-      <!-- 현재위치 하단: GC trend check (36.5% 자동 환산 · 역산 근접 매칭 최대 3개) -->
       ${gcSectionHtml}
 
-      <!-- 작업 및 측정 이력 -->
       <div class="card">
         <div class="card-title"><span>🗂️ 작업 및 측정 이력 (${caskLogs.length}건)</span></div>
         ${caskLogs.length === 0 ? `<div style="color:var(--text-sub); font-size:12.5px;">등록된 작업 이력이 없습니다.</div>` :
@@ -994,7 +1061,6 @@ async function handleLogin() {
         if (isNaN(rawEbc)) rawEbc = parseFloat(cask['현재색도']);
       }
 
-      // 36.5% 표준 도수 비례 환산 계수
       const factor = (!isNaN(abv) && abv > 0) ? (36.5 / abv) : 1;
       const values365 = GC_COMPOUNDS.map(c => round1((parseFloat(r[c.key]) || 0) * factor));
       const total365 = round1(values365.reduce((a, b) => a + b, 0));
@@ -1044,7 +1110,7 @@ async function handleLogin() {
     const series = selectGcDisplaySeries(cask, caskLogs);
     if (series.length === 0) return '';
 
-    const caskPrefix = escapeHtml(cask['캐스크번호']);
+    const gcSeriesPrefix = escapeHtml((cask['배치번호'] || '').trim() || cask['캐스크번호']);
     const linePalette = ['#16a34a', '#7c3aed', '#0284c7'];
 
     const stepCardsHtml = series.map((s, idx) => {
@@ -1061,13 +1127,12 @@ async function handleLogin() {
       `;
     }).join('');
 
-    const svgHtml = buildGcSvgChart(series, caskPrefix, linePalette);
-
+    const svgHtml = buildGcSvgChart(series, gcSeriesPrefix, linePalette);
     const tableRowsHtml = series.map((s, idx) => {
       const dotColor = s.isControl ? '#c2410c' : linePalette[(idx - (series[0].isControl ? 1 : 0)) % linePalette.length];
       return `
         <tr>
-          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};margin-right:5px;"></span>${caskPrefix} ${escapeHtml(s.label)}</td>
+          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};margin-right:5px;"></span>${gcSeriesPrefix} ${escapeHtml(s.label)}</td>
           ${s.values.map(v => `<td>${v.toFixed(1)}</td>`).join('')}
           <td style="font-weight:800; color:var(--oak-dark);">${s.total}</td>
         </tr>
@@ -1110,7 +1175,7 @@ async function handleLogin() {
     `;
   }
 
-  function buildGcSvgChart(series, caskPrefix, linePalette) {
+  function buildGcSvgChart(series, gcSeriesPrefix, linePalette) {
     const W = 440, H = 205;
     const padL = 36, padR = 12, padT = 14, padB = 26;
     const plotW = W - padL - padR;
@@ -1172,7 +1237,7 @@ async function handleLogin() {
       }
       const cIdx = idx - (series[0].isControl ? 1 : 0);
       const color = linePalette[cIdx % linePalette.length];
-      return `<span class="gc-legend-item"><span style="display:inline-block;width:12px;height:2.5px;background:${color};border-radius:2px;"></span>${caskPrefix} ${escapeHtml(s.label)}</span>`;
+      return `<span class="gc-legend-item"><span style="display:inline-block;width:12px;height:2.5px;background:${color};border-radius:2px;"></span>${gcSeriesPrefix} ${escapeHtml(s.label)}</span>`;
     }).join('');
 
     return `
@@ -1552,6 +1617,7 @@ async function handleLogin() {
   function openNewCaskModal() {
     document.getElementById('new_fillDate').value = new Date().toISOString().slice(0, 10);
     document.getElementById('new_usage').value = '저장용(숙성)';
+    document.getElementById('new_method').value = '계측';
     document.getElementById('newInitVolPreview').classList.add('hidden');
     document.getElementById('newPhotoInput').value = '';
     document.getElementById('newCaskModal').classList.remove('hidden');
