@@ -260,6 +260,81 @@
     .form-grid-2 > * { min-width: 0; }
     .preview-banner { background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; font-weight: 700; color: var(--oak-dark); display: flex; align-items: center; gap: 8px; margin-top: 6px; }
     .check-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--oak-dark); cursor: pointer; }
+    /* 주류 저장용기 표시표(고시 제4조) QR 모달 */
+.legal-label-card {
+  background: #ffffff;
+  border: 2px solid #2b2623;
+  border-radius: 12px;
+  padding: 14px 15px;
+  text-align: left;
+  color: #1f2937;
+  margin-bottom: 12px;
+}
+.legal-label-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1.5px solid #374151;
+  padding-bottom: 7px;
+  margin-bottom: 11px;
+}
+.legal-label-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #111827;
+}
+.legal-label-law {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+.legal-label-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.legal-field-sub {
+  font-size: 11px;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+.legal-vessel-no {
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 8px;
+  line-height: 1.25;
+}
+.legal-meta-line {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 3px;
+}
+.legal-mgmt-no {
+  font-size: 11.5px;
+  color: #4b5563;
+  margin-top: 6px;
+}
+.legal-qr-box {
+  width: 112px;
+  height: 112px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 5px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.legal-qr-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
   </style>
 </head>
 <body>
@@ -519,21 +594,38 @@
   </div>
 </div>
 
-<!-- 6. QR 코드 발행 모달 -->
+<!-- 6. QR 코드 발행 모달 (주류 저장용기 표시표 양식) -->
 <div id="qrModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'qrModal')">
-  <div class="modal-sheet" style="text-align:center;">
+  <div class="modal-sheet">
     <div class="modal-head">
       <h3 id="qrModalTitle">QR 코드 발행</h3>
       <button class="btn-sm" onclick="closeModal('qrModal')">닫기</button>
     </div>
-    <p id="qrSubText" style="font-size:12px; color:var(--text-sub); margin:0 0 12px;"></p>
-    <div style="background:#fff; border:1px solid #e5dfd5; border-radius:14px; padding:16px; display:inline-block; margin-bottom:10px;">
-      <img id="qrImgTag" src="" alt="QR Code" style="width:210px; height:210px; display:block;" />
+
+    <div class="legal-label-card" id="legalLabelPreview">
+      <div class="legal-label-top">
+        <span class="legal-label-title">주류 저장용기 표시표</span>
+        <span class="legal-label-law">고시 제4조</span>
+      </div>
+      <div class="legal-label-body">
+        <div>
+          <div class="legal-field-sub">용기의 종류 및 번호</div>
+          <div class="legal-vessel-no" id="qrVesselNo">-</div>
+          <div class="legal-meta-line" id="qrUsageLine">용도: -</div>
+          <div class="legal-meta-line" id="qrCapLine">전용량: -</div>
+          <div class="legal-meta-line" id="qrInspectLine">검정일: -</div>
+          <div class="legal-mgmt-no" id="qrMgmtNo">관리번호: -</div>
+        </div>
+        <div class="legal-qr-box">
+          <img id="qrImgTag" src="" alt="QR Code" />
+        </div>
+      </div>
     </div>
+
     <div id="qrUrlText" style="font-size:11px; color:var(--text-sub); word-break:break-all; background:#faf8f5; padding:8px 10px; border-radius:8px; margin-bottom:12px;"></div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
       <button class="btn-sm" style="padding:10px;" onclick="copyQrUrl()">🔗 링크 복사</button>
-      <button class="btn-primary" style="padding:10px;" onclick="printQrLabel()">🖨️ 라벨 인쇄</button>
+      <button class="btn-primary" style="padding:10px;" onclick="printQrLabel()">🖨️ 표시표 인쇄</button>
     </div>
   </div>
 </div>
@@ -1440,60 +1532,105 @@
     box.classList.remove('hidden');
   }
 
-  /* ==================== 7. QR 코드 발행 모달 ==================== */
-  function getCaskQrUrl(caskId) {
-    const base = window.location.href.split('?')[0].split('#')[0];
-    return `${base}?cask=${encodeURIComponent(caskId)}`;
-  }
+ /* ==================== 7. QR 코드 발행 모달 ==================== */
+function getCaskQrUrl(caskId) {
+  const base = window.location.href.split('?')[0].split('#')[0];
+  return `${base}?cask=${encodeURIComponent(caskId)}`;
+}
 
-  function openQrModal() {
-    const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(STATE.selectedCaskId).trim());
-    if (!cask) return;
-    const url = getCaskQrUrl(cask['캐스크번호']);
-    const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=${encodeURIComponent(url)}`;
+function openQrModal() {
+  const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(STATE.selectedCaskId).trim());
+  if (!cask) return;
 
-    document.getElementById('qrModalTitle').textContent = `📲 ${cask['캐스크번호']} QR 코드`;
-    document.getElementById('qrSubText').textContent = cask['법정용기표기']
-      ? `법정용기표기: ${cask['법정용기표기']}`
-      : '스캔 시 해당 오크통 상세 페이지로 바로 이동합니다.';
-    document.getElementById('qrImgTag').src = qrApi;
-    document.getElementById('qrUrlText').textContent = url;
-    window.__CURRENT_QR_DATA = {
-      caskId: cask['캐스크번호'],
-      legalId: cask['법정용기표기'] || '',
-      fillDate: cask['충진일'] || '',
-      url,
-      qrApi
-    };
-    document.getElementById('qrModal').classList.remove('hidden');
-  }
+  const caskId = String(cask['캐스크번호'] || '').trim();
+  const legalNo = String(cask['법정용기표기'] || '').trim() || '미등록';
+  const usage = String(cask['용도구분'] || '').trim() || '저장용(숙성)';
+  const cap = cask['규격용량'] ? `${cask['규격용량']} L` : '-';
+  const inspectDate = String(cask['검정연월일'] || '').trim() || '-';
+  const method = String(cask['측정방법'] || '').trim();
+  const inspectText = method ? `${inspectDate} (${method})` : inspectDate;
 
-  async function copyQrUrl() {
-    const info = window.__CURRENT_QR_DATA;
-    if (!info) return;
-    try {
-      await navigator.clipboard.writeText(info.url);
-      alert('QR 링크가 복사되었습니다.');
-    } catch (e) {
-      prompt('아래 링크를 복사하세요:', info.url);
-    }
-  }
+  const url = getCaskQrUrl(caskId);
+  const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=6&data=${encodeURIComponent(url)}`;
 
-  function printQrLabel() {
-    const info = window.__CURRENT_QR_DATA;
-    if (!info) return;
-    const w = window.open('', '_blank', 'width=420,height=520');
-    if (!w) return;
-    w.document.write(`
-      <html><head><title>QR 라벨 - ${escapeHtml(info.caskId)}</title></head>
-      <body style="font-family:sans-serif;text-align:center;padding:24px;">
-        <h2 style="margin:0 0 6px;">${escapeHtml(info.caskId)}</h2>
-        <div style="font-size:13px;color:#555;margin-bottom:14px;">${escapeHtml(info.legalId)} ${info.fillDate ? '· 충진일 ' + escapeHtml(info.fillDate) : ''}</div>
-        <img src="${info.qrApi}" style="width:220px;height:220px;border:1px solid #ddd;padding:8px;border-radius:10px;" onload="window.print()" />
-      </body></html>
-    `);
-    w.document.close();
+  document.getElementById('qrModalTitle').textContent = `${caskId} 저장용기 표시표`;
+  document.getElementById('qrVesselNo').textContent = legalNo;
+  document.getElementById('qrUsageLine').textContent = `용도: ${usage}`;
+  document.getElementById('qrCapLine').textContent = `전용량: ${cap}`;
+  document.getElementById('qrInspectLine').textContent = `검정일: ${inspectText}`;
+  document.getElementById('qrMgmtNo').textContent = `관리번호: ${caskId}`;
+  document.getElementById('qrImgTag').src = qrApi;
+  document.getElementById('qrUrlText').textContent = url;
+
+  window.__CURRENT_QR_DATA = {
+    caskId,
+    legalNo,
+    usage,
+    cap,
+    inspectText,
+    url,
+    qrApi
+  };
+  document.getElementById('qrModal').classList.remove('hidden');
+}
+
+async function copyQrUrl() {
+  const info = window.__CURRENT_QR_DATA;
+  if (!info) return;
+  try {
+    await navigator.clipboard.writeText(info.url);
+    alert('QR 링크가 복사되었습니다.');
+  } catch (e) {
+    prompt('아래 링크를 복사하세요:', info.url);
   }
+}
+
+function printQrLabel() {
+  const info = window.__CURRENT_QR_DATA;
+  if (!info) return;
+  const w = window.open('', '_blank', 'width=460,height=340');
+  if (!w) return;
+  w.document.write(`
+    <html>
+    <head>
+      <title>주류 저장용기 표시표 - ${escapeHtml(info.caskId)}</title>
+      <style>
+        body { font-family: -apple-system, "Malgun Gothic", sans-serif; padding: 18px; color: #1f2937; }
+        .box { border: 2px solid #2b2623; border-radius: 10px; padding: 14px 16px; max-width: 400px; margin: 0 auto; }
+        .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #374151; padding-bottom: 6px; margin-bottom: 10px; }
+        .title { font-size: 15px; font-weight: 800; }
+        .law { font-size: 12px; font-weight: 700; }
+        .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .sub { font-size: 11px; color: #6b7280; }
+        .no { font-size: 18px; font-weight: 800; margin: 2px 0 8px; }
+        .meta { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; }
+        .mgmt { font-size: 11.5px; color: #4b5563; margin-top: 6px; }
+        .qr { width: 108px; height: 108px; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px; }
+      </style>
+    </head>
+    <body>
+      <div class="box">
+        <div class="top">
+          <span class="title">주류 저장용기 표시표</span>
+          <span class="law">고시 제4조</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="sub">용기의 종류 및 번호</div>
+            <div class="no">${escapeHtml(info.legalNo)}</div>
+            <div class="meta">용도: ${escapeHtml(info.usage)}</div>
+            <div class="meta">전용량: ${escapeHtml(info.cap)}</div>
+            <div class="meta">검정일: ${escapeHtml(info.inspectText)}</div>
+            <div class="mgmt">관리번호: ${escapeHtml(info.caskId)}</div>
+          </div>
+          <img class="qr" src="${info.qrApi}" onload="window.print()" />
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+  w.document.close();
+}
 
   /* ==================== 8. 모달 1: + 작업추가 ==================== */
   function openWorkModal() {
