@@ -1166,9 +1166,9 @@ function buildAbvDisplay(cask) {
     const navRight = document.getElementById('detailTopRightBtns');
     if (navLeft) {
       if (STATE.isGuest) {
-        navLeft.textContent = '🔐 관리자 로그인';
-        navLeft.onclick = handleLogout;
+        navLeft.style.display = 'none';
       } else {
+        navLeft.style.display = '';
         navLeft.textContent = '← 목록으로';
         navLeft.onclick = showDashboard;
       }
