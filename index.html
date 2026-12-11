@@ -19,12 +19,11 @@
       --text-sub: #5c6672;
       --text-muted: #88929e;
       --text-on-dark: #f8fafc;
-      --text-on-dark-sub: rgba(248, 250, 252, 0.76);
+      --text-on-dark-sub: rgba(248, 250, 252, 0.78);
       --border: #e5e0d8;
       --accent: #8c4a19;
       --accent-soft: #fdf4eb;
       --danger: #b91c1c;
-      --danger-soft: #fef2f2;
       --ok: #15803d;
       --ok-soft: #f0fdf4;
       --radius-lg: 16px;
@@ -56,7 +55,7 @@
 
     button, input, select, textarea {
       font-family: inherit;
-      font-size: 16px; /* iOS Safari 포커스 자동 확대 방지 */
+      font-size: 16px;
       min-width: 0;
       max-width: 100%;
     }
@@ -175,7 +174,7 @@
       text-overflow: ellipsis;
     }
 
-    /* 환영 배너 */
+    /* 로그인 환영 메시지 */
     .welcome-banner {
       background: #1b222c;
       color: #ffffff;
@@ -269,17 +268,18 @@
       margin-top: 6px;
     }
 
-    /* 요약 카드 그리드 */
+    /* 기존 KPI 4칸 + 필터 바 유지 */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
     @media (max-width: 640px) {
       .kpi-grid {
         grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
       }
     }
 
@@ -287,40 +287,40 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 11px 12px;
+      padding: 12px 14px;
       box-shadow: var(--shadow);
       cursor: pointer;
     }
 
     .kpi-label {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-sub);
       font-weight: 600;
     }
 
     .kpi-value {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 800;
-      margin-top: 2px;
+      margin-top: 4px;
+      color: var(--text-main);
     }
 
-    /* 필터 바 */
     .filter-bar {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 10px;
+      padding: 12px;
       margin-bottom: 12px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .filter-top {
       display: grid;
-      grid-template-columns: 1fr 130px;
-      gap: 8px;
+      grid-template-columns: 1fr 145px;
+      gap: 10px;
     }
 
     @media (max-width: 520px) {
@@ -342,7 +342,7 @@
     }
 
     .chip {
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
@@ -359,7 +359,7 @@
       color: #ffffff;
     }
 
-    /* 대시보드 캐스크 카드 */
+    /* 대시보드 캐스크 카드 (제조사·위치 제외, 스펙 한 줄 고정, 목록 썸네일 미포함) */
     .cask-list {
       display: flex;
       flex-direction: column;
@@ -426,7 +426,6 @@
       color: #475569;
     }
 
-    /* 요청: 대시보드 카드 스펙 한 줄 고정 (제조사·위치 제외) */
     .cask-spec-single {
       font-size: 12px;
       color: var(--text-sub);
@@ -516,7 +515,6 @@
       flex-wrap: wrap;
     }
 
-    /* 상단 1:1 대표 사진 + 다크 슬레이트 히어로 요약 */
     .detail-hero-layout {
       display: grid;
       grid-template-columns: 180px 1fr;
@@ -629,7 +627,6 @@
       color: var(--text-on-dark-sub);
     }
 
-    /* 섹션 카드 */
     .section-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -649,7 +646,6 @@
       gap: 8px;
     }
 
-    /* 기본 정보 2열 */
     .info-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -744,7 +740,7 @@
       gap: 6px;
     }
 
-    /* 색 아이콘 + 시점 한 묶음 고정 (줄바꿈 시 분리 방지) */
+    /* 색 아이콘 + 시점 한 묶음 고정 */
     .icon-period-pair {
       display: inline-flex;
       align-items: center;
@@ -754,6 +750,15 @@
     }
 
     /* GC trend check */
+    .gc-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
     .gc-basis-note {
       font-size: 12px;
       font-weight: 700;
@@ -761,8 +766,31 @@
       background: var(--accent-soft);
       padding: 6px 10px;
       border-radius: var(--radius-sm);
-      margin-bottom: 8px;
       display: inline-block;
+    }
+
+    .gc-series-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .series-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .series-chip.active {
+      background: #1b222c;
+      border-color: #1b222c;
+      color: #ffffff;
     }
 
     .chart-wrap {
@@ -896,7 +924,7 @@
     <!-- 로그인 화면 -->
     <div id="loginView" class="login-card">
       <h1 class="login-title">🥃 오크통 관리 시스템</h1>
-      <p class="login-sub">오크통 숙성 정보를 한눈에</p>
+      <p class="login-sub">오크통 숙성 정보 통합 관리</p>
       <form id="loginForm">
         <div class="form-group">
           <label class="form-label" for="loginName">성함</label>
@@ -1061,13 +1089,16 @@
           <div id="logList" class="log-list"></div>
         </div>
 
-        <!-- GC trend check -->
+        <!-- GC trend check (기본 3개 시리즈 표시 + 선택 토글, 0~2000 500단위, 배치번호 첫 열, 원액 색도) -->
         <div class="section-card">
           <h3 class="section-title">
             <span>🧪 GC trend check</span>
             <span id="gcCountLabel" style="font-size:12px; color:var(--text-muted); font-weight:600;">0건</span>
           </h3>
-          <div class="gc-basis-note">[36.5% 환산 기준 · ppm] · 색도는 원액 기준(EBC)</div>
+          <div class="gc-toolbar">
+            <div class="gc-basis-note">[36.5% 환산 기준 · ppm] · 원액 색도(EBC) · 최대 3개 표시</div>
+          </div>
+          <div id="gcSeriesChips" class="gc-series-selector"></div>
           <div class="chart-wrap">
             <canvas id="gcTrendChart"></canvas>
           </div>
@@ -1107,13 +1138,11 @@
           <input id="logCustomDate" class="input hidden" type="date" />
         </div>
 
-        <!-- 중량 측정 -->
         <div id="fieldsWeight" class="form-group">
           <label class="form-label" for="logWeight">측정중량 (kg)</label>
           <input id="logWeight" class="input" type="number" step="0.1" placeholder="예: 94.2" />
         </div>
 
-        <!-- 샘플링 -->
         <div id="fieldsSampling" class="hidden">
           <div class="form-grid-2">
             <div class="form-group">
@@ -1131,13 +1160,11 @@
           </div>
         </div>
 
-        <!-- 위치 이동 -->
         <div id="fieldsLocation" class="form-group hidden">
           <label class="form-label" for="logLocation">변경 위치</label>
           <input id="logLocation" class="input" type="text" placeholder="예: 1숙성고 A열 3단" />
         </div>
 
-        <!-- 처리 -->
         <div id="fieldsAction" class="form-group hidden">
           <label class="form-label" for="logActionType">처리 구분</label>
           <select id="logActionType" class="select">
@@ -1147,7 +1174,6 @@
           </select>
         </div>
 
-        <!-- 정기분석 (GC 8종 + 도수/흡광도/pH) -->
         <div id="fieldsGc" class="hidden">
           <div class="form-group">
             <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700;">
@@ -1299,14 +1325,11 @@
   </div>
 
   <script>
-    /**
-     * 설정값: 본인 환경에 맞게 GAS_WEB_APP_URL 및 GITHUB_JSON_URL을 확인하세요.
-     */
     const CONFIG = {
       GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzKYX1ji6xsIowHlmvDUFNtnb7a-Sfy8nHSjPYakCsrxj7F78-Pjn8Jm57houQdudc/exec',
       GITHUB_JSON_URL: './cask_data.json',
-      CACHE_KEY: 'cask_mgmt_cache_v3',
-      SESSION_KEY: 'cask_mgmt_user_v3'
+      CACHE_KEY: 'cask_mgmt_cache_v4',
+      SESSION_KEY: 'cask_mgmt_user_v4'
     };
 
     const GC_COMPOUNDS = [
@@ -1328,10 +1351,10 @@
       selectedCaskId: null,
       statusFilter: 'ALL',
       ageFilter: 'ALL',
+      selectedGcIndices: null, // null이면 기본 3개 자동 선택
       gcChart: null
     };
 
-    /* ==================== 초기화 ==================== */
     document.addEventListener('DOMContentLoaded', () => {
       loadCachedState();
       const savedUser = sessionStorage.getItem(CONFIG.SESSION_KEY);
@@ -1370,7 +1393,6 @@
       document.getElementById('welcomeBanner').classList.remove('show');
     }
 
-    /* ==================== 로그인 / 로그아웃 ==================== */
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('loginName').value.trim();
@@ -1408,7 +1430,6 @@
       showLoginView();
     }
 
-    /* ==================== 데이터 로딩 및 캐싱 ==================== */
     function loadCachedState() {
       try {
         const raw = localStorage.getItem(CONFIG.CACHE_KEY);
@@ -1496,7 +1517,6 @@
       return json;
     }
 
-    /* ==================== 숙성 계산 및 위스키 색도 아이콘 ==================== */
     function calcElapsedMetrics(fillDateStr) {
       if (!fillDateStr) return { months: 0, days: 0, formatted: '-' };
       const clean = String(fillDateStr).trim().slice(0, 10);
@@ -1522,7 +1542,6 @@
       return Math.round(afterAbsorption * factor * 10) / 10;
     }
 
-    // 원액 색도(EBC) 기준 위스키 컬러 Hex 반환
     function getWhiskyColorByEbc(ebc) {
       const v = parseNum(ebc);
       if (isNaN(v) || v <= 0.2) return '#f7f1d5';
@@ -1535,7 +1554,6 @@
       return '#451209';
     }
 
-    // 요청: 원형 대신 위스키 글라스/드롭 형태 아이콘
     function renderWhiskyColorIcon(ebc, borderColor) {
       const fill = getWhiskyColorByEbc(ebc);
       const stroke = borderColor || 'rgba(27, 34, 44, 0.35)';
@@ -1549,7 +1567,6 @@
       `;
     }
 
-    /* ==================== 대시보드 렌더링 ==================== */
     function setStatusFilter(status) {
       state.statusFilter = status;
       document.getElementById('statusSelect').value = status;
@@ -1627,7 +1644,6 @@
         const isDone = st.includes('완료') || st.includes('병입');
         const kind = c['캐스크종류'] || '-';
         const cap = c['규격용량'] ? `${c['규격용량']}L` : '-';
-        // 요청: 제조사·위치 제외, 한 줄 고정
         const specSingleLine = `${kind} · ${cap} · ${elapsed.months}개월 경과`;
 
         const abv = c['현재도수'] || c['초기도수'] || '-';
@@ -1655,9 +1671,9 @@
       }).join('');
     }
 
-    /* ==================== 상세 화면 렌더링 ==================== */
     function openDetailView(caskId) {
       state.selectedCaskId = caskId;
+      state.selectedGcIndices = null;
       document.getElementById('dashboardView').classList.add('hidden');
       document.getElementById('detailView').classList.remove('hidden');
       renderDetailView(caskId);
@@ -1687,7 +1703,6 @@
       badgeEl.textContent = st;
       badgeEl.className = `status-badge ${isDone ? 'done' : ''}`;
 
-      // 상단 1:1 대표 사진
       const photoBox = document.getElementById('detailPhotoBox');
       if (cask['사진URL']) {
         photoBox.innerHTML = `<img src="${escapeAttr(cask['사진URL'])}" alt="${escapeAttr(cask['캐스크번호'])} 대표사진" loading="lazy" />`;
@@ -1695,13 +1710,11 @@
         photoBox.innerHTML = `<div class="photo-placeholder">등록된 대표 사진이 없습니다</div>`;
       }
 
-      // 상단 스펙 줄 (제조사 제외) & 충진일 (##개월 경과, ####일)
       const kind = cask['캐스크종류'] || '-';
       const cap = cask['규격용량'] ? `${cask['규격용량']}L` : '-';
       document.getElementById('detailSpecLine').textContent = `${kind} · ${cap}`;
       document.getElementById('detailFillLine').textContent = `충진일: ${elapsed.formatted}`;
 
-      // 다크 슬레이트 히어로 통계 (색도 대비 선명)
       const initVol = cask['초기주입량'] ? `${cask['초기주입량']} L` : '-';
       const initAbvNum = parseNum(cask['초기도수']);
       const curAbvNum = parseNum(cask['현재도수']);
@@ -1716,7 +1729,6 @@
       document.getElementById('heroEbc').innerHTML = `${renderWhiskyColorIcon(curEbc, 'rgba(255,255,255,0.55)')}<span>EBC ${escapeHtml(curEbc)}</span>`;
       document.getElementById('heroAbs').textContent = curAbs !== '-' ? `Abs ${curAbs}` : 'Abs -';
 
-      // 법정 표기사항 아코디언 내용
       document.getElementById('legalInfoGrid').innerHTML = [
         renderInfoCell('법정용기표기', cask['법정용기표기'] || '-'),
         renderInfoCell('용도구분', cask['용도구분'] || '-'),
@@ -1724,7 +1736,6 @@
         renderInfoCell('측정방법', cask['측정방법'] || '-')
       ].join('');
 
-      // 기본 정보 및 현재위치 (요청: 초기 도수(최근 도수) + 증감, (계근 전) 삭제, 비고 -> Note)
       let abvPairText = '-';
       if (!isNaN(initAbvNum) && !isNaN(curAbvNum)) {
         const diffPct = ((curAbvNum - initAbvNum) / initAbvNum) * 100;
@@ -1770,7 +1781,6 @@
       arrow.textContent = isOpen ? '▲' : '▼';
     }
 
-    /* ==================== 작업 및 측정 이력 렌더링 ==================== */
     function renderLogsForCask(caskId) {
       const logs = state.log
         .filter(l => String(l['캐스크번호']).trim() === String(caskId).trim())
@@ -1791,18 +1801,15 @@
         const memoRaw = String(l['메모'] || '');
         const ebcVal = l['색도EBC'] || state.master.find(m => m['캐스크번호'] === caskId)?.['현재색도'] || '0';
 
-        // '24개월 GC, 도수, 색도, pH 분석' 패턴에서 앞 시점('24개월' 등)을 추출해 색 아이콘과 한 묶음으로 고정
         const periodMatch = memoRaw.match(/^(\d+개월|Control)\s+(.*)$/);
         let bodyHtml = '';
         if (periodMatch) {
-          const periodTag = periodMatch[1];
-          const restText = periodMatch[2];
           bodyHtml = `
             <span class="icon-period-pair">
               ${renderWhiskyColorIcon(ebcVal)}
-              <span>${escapeHtml(periodTag)}</span>
+              <span>${escapeHtml(periodMatch[1])}</span>
             </span>
-            <span>${escapeHtml(restText)}</span>
+            <span>${escapeHtml(restTextOr(periodMatch[2]))}</span>
           `;
         } else {
           bodyHtml = `<span>${escapeHtml(memoRaw)}</span>`;
@@ -1825,15 +1832,35 @@
       }).join('');
     }
 
-    /* ==================== GC trend check (36.5% 환산 · 원액색도 · 0~2000 500단위 · 배치번호) ==================== */
+    function restTextOr(s) {
+      return s || '';
+    }
+
+    function toggleGcSeriesIndex(idx) {
+      if (!Array.isArray(state.selectedGcIndices)) return;
+      const exists = state.selectedGcIndices.includes(idx);
+      if (exists) {
+        if (state.selectedGcIndices.length <= 1) return;
+        state.selectedGcIndices = state.selectedGcIndices.filter(i => i !== idx);
+      } else {
+        if (state.selectedGcIndices.length >= 3) {
+          state.selectedGcIndices.shift();
+        }
+        state.selectedGcIndices.push(idx);
+      }
+      renderDetailView(state.selectedCaskId);
+    }
+
     function renderGcSectionForCask(caskId, batchNo) {
       const records = state.gc.filter(r => String(r['캐스크번호']).trim() === String(caskId).trim());
       document.getElementById('gcCountLabel').textContent = `${records.length}건`;
 
+      const chipsEl = document.getElementById('gcSeriesChips');
       const tableEl = document.getElementById('gcDataTable');
       const firstColHeader = batchNo ? `배치번호 (${batchNo})` : '배치번호/캐스크';
 
       if (records.length === 0) {
+        chipsEl.innerHTML = '';
         tableEl.innerHTML = `<thead><tr><th>${escapeHtml(firstColHeader)}</th></tr></thead><tbody><tr><td>GC 분석 데이터가 없습니다.</td></tr></tbody>`;
         if (state.gcChart) {
           state.gcChart.destroy();
@@ -1842,12 +1869,26 @@
         return;
       }
 
-      const palette = ['#8c4a19', '#15803d', '#7e22ce', '#0369a1', '#b45309', '#be123c'];
+      // 기본 최대 3개 시점(가장 최근 3개) 자동 선택
+      if (!Array.isArray(state.selectedGcIndices) || state.selectedGcIndices.length === 0) {
+        const startIdx = Math.max(0, records.length - 3);
+        state.selectedGcIndices = [];
+        for (let i = startIdx; i < records.length; i++) state.selectedGcIndices.push(i);
+      }
+      state.selectedGcIndices = state.selectedGcIndices.filter(i => i >= 0 && i < records.length).slice(0, 3);
+
+      chipsEl.innerHTML = records.map((rec, idx) => {
+        const active = state.selectedGcIndices.includes(idx);
+        const label = rec['구분'] || ('#' + (idx + 1));
+        return `<button type="button" class="series-chip ${active ? 'active' : ''}" onclick="toggleGcSeriesIndex(${idx})">${escapeHtml(label)}</button>`;
+      }).join('');
+
+      const activeRecords = state.selectedGcIndices.map(i => ({ rec: records[i], origIdx: i }));
+      const palette = ['#8c4a19', '#15803d', '#7e22ce'];
       let maxConvertedVal = 0;
 
-      const datasets = records.map((rec, idx) => {
+      const datasets = activeRecords.map(({ rec, origIdx }, pIdx) => {
         const abv = parseNum(rec['도수']);
-        // 36.5% 환산 계수: 도수 입력 시 (36.5 / 도수), 미입력 시 1
         const factor = (!isNaN(abv) && abv > 0) ? (36.5 / abv) : 1;
 
         const convertedSeries = GC_COMPOUNDS.map(comp => {
@@ -1858,8 +1899,8 @@
           return conv;
         });
 
-        const color = palette[idx % palette.length];
-        const label = `${caskId} ${rec['구분'] || ('#' + (idx + 1))}`;
+        const color = palette[pIdx % palette.length];
+        const label = `${caskId} ${rec['구분'] || ('#' + (origIdx + 1))}`;
 
         return {
           label: label,
@@ -1872,7 +1913,6 @@
         };
       });
 
-      // 요청: 2000 기준 500단위 고정 (2000 초과 시 500단위로 자동 확장)
       const yMax = maxConvertedVal > 2000
         ? Math.ceil(maxConvertedVal / 500) * 500
         : 2000;
@@ -1908,12 +1948,11 @@
         }
       });
 
-      // 표: 첫 열은 배치번호(없으면 캐스크번호), 색도는 원액 색도(EBC)
       const headers = [
         firstColHeader, '구분', '분석일', ...GC_COMPOUNDS, 'Total', '도수(%)', '원액색도(EBC)', 'pH'
       ];
       const theadHtml = `<thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`;
-      const tbodyHtml = `<tbody>${records.map(rec => {
+      const tbodyHtml = `<tbody>${activeRecords.map(({ rec }) => {
         const rowLabel = batchNo || rec['캐스크번호'] || '-';
         const origEbc = rec['색도EBC'] !== '' && rec['색도EBC'] !== undefined ? rec['색도EBC'] : '-';
         const cells = [
@@ -1932,7 +1971,6 @@
       tableEl.innerHTML = theadHtml + tbodyHtml;
     }
 
-    /* ==================== 모달 제어 및 폼 제출 ==================== */
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
     }
@@ -2112,7 +2150,6 @@
       }
     });
 
-    /* ==================== QR 코드 및 공유 링크 ==================== */
     function getCaskShareUrl() {
       const base = window.location.href.split('?')[0].split('#')[0];
       return `${base}?cask=${encodeURIComponent(state.selectedCaskId || '')}`;
@@ -2145,7 +2182,6 @@
       }
     }
 
-    /* ==================== 유틸리티 ==================== */
     function parseNum(v) {
       if (v === null || v === undefined || v === '') return NaN;
       const n = parseFloat(String(v).replace(/,/g, '').trim());
