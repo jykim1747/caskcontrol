@@ -1162,21 +1162,20 @@ function buildAbvDisplay(cask) {
 
   function renderDetail(caskId) {
     // ▼▼▼ 여기(함수 맨 윗부분)에 아래 코드를 넣는다는 뜻입니다 ▼▼▼
+    const topNav = document.getElementById('detailTopNav');
     const navLeft = document.querySelector('#detailTopNav > button');
     const navRight = document.getElementById('detailTopRightBtns');
-    if (navLeft) {
-      if (STATE.isGuest) {
-        navLeft.style.display = 'none';
-      } else {
-        navLeft.style.display = '';
-        navLeft.textContent = '← 목록으로';
-        navLeft.onclick = showDashboard;
-      }
+    if (topNav) {
+      topNav.style.display = STATE.isGuest ? 'none' : '';
     }
-    if (navRight) {
-      navRight.innerHTML = STATE.isGuest
-        ? `<button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>`
-        : `<button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button><button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>`;
+    if (navLeft && !STATE.isGuest) {
+      navLeft.style.display = '';
+      navLeft.textContent = '← 목록으로';
+      navLeft.onclick = showDashboard;
+    }
+    if (navRight && !STATE.isGuest) {
+      navRight.style.display = '';
+      navRight.innerHTML = `<button class="btn-act-add" onclick="openWorkModal()">+ 작업추가</button><button class="btn-sm" onclick="loadData(true)">🔄 새로고침</button>`;
     }
     // ▲▲▲ 여기까지 ▲▲▲
     const cask = STATE.master.find(c => String(c['캐스크번호']).trim() === String(caskId).trim());
