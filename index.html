@@ -1216,11 +1216,11 @@ function buildAbvDisplayHtml(cask) {
         </div>
       </div>
 
-      <!-- 맨 상단 1:1 대표 사진 -->
+     <!-- 맨 상단 1:1 대표 사진 -->
       ${photoUrl ? `
         <div class="top-photo-wrap">
           <a href="${escapeHtml(photoUrl)}" target="_blank" rel="noopener">
-            <img src="${escapeHtml(photoUrl)}" class="top-photo-1x1" alt="오크통 대표 사진" />
+            <img src="${escapeHtml(photoUrl)}" class="top-photo-1x1" alt="오크통 대표 사진" onerror="this.style.display='none'; this.insertAdjacentHTML('afterend', '<div style=&quot;padding:16px;text-align:center;font-size:13px;&quot;>사진 미리보기 불가 · 눌러서 원본 열기</div>');" />
           </a>
         </div>
       ` : ''}
