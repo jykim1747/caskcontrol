@@ -1143,22 +1143,24 @@
     return baseLogs.sort((a, b) => String(b['기록일시']).localeCompare(String(a['기록일시'])));
   }
 
-function buildAbvDisplay(cask) {
-  const initAbv = parseFloat(cask['초기도수']);
-  const curAbv = parseFloat(cask['현재도수']);
-  if (!isNaN(initAbv) && !isNaN(curAbv)) {
-    const diff = Math.round((curAbv - initAbv) * 100) / 100;
-    const diffText = diff > 0
-      ? `+${diff.toFixed(2)}%p`
-      : diff < 0
-        ? `${diff.toFixed(2)}%p`
-        : '0.00%p';
-    return `${initAbv.toFixed(2)}%(${curAbv.toFixed(2)}%) · ${diffText}`;
+function buildAbvDisplayHtml(cask) {
+    const initAbv = parseFloat(cask['초기도수']);
+    const curAbv = parseFloat(cask['현재도수']);
+    if (!isNaN(initAbv) && !isNaN(curAbv)) {
+      const diff = Math.round((curAbv - initAbv) * 100) / 100;
+      const baseText = `${initAbv.toFixed(2)}%(${curAbv.toFixed(2)}%) · `;
+      if (diff > 0) {
+        return `${escapeHtml(baseText)}<span style="color:#dc2626; font-weight:800;">+${diff.toFixed(2)}%p</span>`;
+      }
+      if (diff < 0) {
+        return `${escapeHtml(baseText)}<span style="color:#2563eb; font-weight:800;">${diff.toFixed(2)}%p</span>`;
+      }
+      return `${escapeHtml(baseText)}<span style="color:#6b7280;">0.00%p</span>`;
+    }
+    if (!isNaN(initAbv)) return escapeHtml(`${initAbv.toFixed(2)}%(-)`);
+    if (!isNaN(curAbv)) return escapeHtml(`-(${curAbv.toFixed(2)}%)`);
+    return '-';
   }
-  if (!isNaN(initAbv)) return `${initAbv.toFixed(2)}%(-)`;
-  if (!isNaN(curAbv)) return `-(${curAbv.toFixed(2)}%)`;
-  return '-';
-}
 
   function renderDetail(caskId) {
     // ▼▼▼ 여기(함수 맨 윗부분)에 아래 코드를 넣는다는 뜻입니다 ▼▼▼
@@ -1203,7 +1205,7 @@ function buildAbvDisplay(cask) {
     const caskLogs = buildMergedLogs(caskId);
     const gcSectionHtml = buildGcSectionHtml(cask, caskLogs);
     const photoUrl = String(cask['사진URL'] || '').trim();
-    const abvDisplay = buildAbvDisplay(cask);
+
 
     document.getElementById('detailContent').innerHTML = `
       <!-- 상단 타이틀 + 숙성중 배지 + 작업추가/정보수정 -->
@@ -1278,7 +1280,7 @@ function buildAbvDisplay(cask) {
           <div><div class="kv-label">현재위치</div><div class="kv-val">${escapeHtml(cask['현재위치'] || '-')}</div></div>
           <div><div class="kv-label">배치번호</div><div class="kv-val">${escapeHtml(cask['배치번호'] || '-')}</div></div>
           <div><div class="kv-label">제조사</div><div class="kv-val">${escapeHtml(cask['제조사'] || '-')}</div></div>
-          <div><div class="kv-label">초기 도수(최근 도수)</div><div class="kv-val">${escapeHtml(abvDisplay)}</div><div class="kv-val" style="line-height:1.35; word-break:keep-all;"></div>
+          <div><div class="kv-label">초기 도수(최근 도수)</div><div class="kv-val">${buildAbvDisplayHtml(cask)}</div><div class="kv-val" style="line-height:1.35; word-break:keep-all;"></div>
           </div>
           <div class="info-full"><div class="kv-label">중량 정보</div><div class="kv-val">${weightSummary}</div></div>
           <div class="info-full"><div class="kv-label">Note</div><div class="kv-val" style="font-weight:500;">${escapeHtml(cask['비고'] || '-')}</div></div>
